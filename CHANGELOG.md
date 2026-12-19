@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.2
+- README: states that FundIQ has mainly been run on macOS; Windows and Docker paths are lightly tested
+
 ## 0.5.1
 - Light/dark mode switch in the header (☀️/🌙). Follows your system by default; your choice is remembered on this device
 

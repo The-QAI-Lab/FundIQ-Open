@@ -62,6 +62,8 @@ Plus **Thoth**, an assistant that runs on **your own** LLM (Ollama, vLLM, LM Stu
 
 ## Quick start (pick one)
 
+> **Tested mostly on macOS.** FundIQ is developed and run day-to-day on macOS (Apple silicon). Linux should work the same way, and CI runs the tests on Linux. The Windows launcher (`run.bat`) and the Docker setup are written but have had little real-world testing, so if something breaks there, please [open an issue](https://github.com/The-QAI-Lab/FundIQ-Open/issues) with your OS and `fundiq version`.
+
 > **Requires Python 3.10 or newer.** Not sure? Run `python3 --version` (macOS/Linux) or `py --version` (Windows). Don't have it? See the [step-by-step guide](#run-it-locally-step-by-step).
 
 ### A · One-command launcher (easiest)
