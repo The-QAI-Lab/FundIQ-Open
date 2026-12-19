@@ -1,0 +1,26 @@
+# FundIQ as a background service on Linux (systemd, per-user — no root needed).
+#
+#   1. Run ./run.sh once so the .venv exists, then stop it (Ctrl+C).
+#   2. Edit WorkingDirectory/ExecStart below to your FundIQ-Open folder.
+#   3. mkdir -p ~/.config/systemd/user && cp deploy/fundiq.service ~/.config/systemd/user/
+#   4. systemctl --user daemon-reload && systemctl --user enable --now fundiq
+#   5. Open http://127.0.0.1:8787   ·   logs: journalctl --user -u fundiq -f
+#   Keep it running after you log out:  loginctl enable-linger "$USER"
+#
+# Sharing with a lab? Add  Environment=FUNDIQ_ACCESS_TOKEN=<long random string>  and change
+# --host to 0.0.0.0 (FundIQ refuses to listen on the network without a token).
+
+[Unit]
+Description=FundIQ — funding matcher (QAI-NC-26)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/FundIQ-Open
+ExecStart=%h/FundIQ-Open/.venv/bin/fundiq serve --host 127.0.0.1 --port 8787
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

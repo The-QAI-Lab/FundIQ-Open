@@ -12,3 +12,21 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: pytest -q
+
+  launcher-linux:
+    name: run.sh smoke test (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start via ./run.sh and hit the API
+        env:
+          FUNDIQ_DATA_DIR: ${{ runner.temp }}/fundiq
+          FUNDIQ_SCHEDULER: "0"
+        run: |
+          chmod +x run.sh
+          (BROWSER=true ./run.sh --demo > run.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf localhost:8787/api/health && break; sleep 2; done
+          curl -sf localhost:8787/api/health | grep -q '"ok":true'
+          curl -sf localhost:8787/ | grep -q "FundIQ"
+          curl -sf "localhost:8787/api/matches?profile=lab" | grep -q "Demo"
+          cat run.log | tail -5

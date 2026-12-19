@@ -19,6 +19,8 @@
   <img src="docs/assets/screenshot-matches.jpg" alt="FundIQ matches: fit score, verdict and a 'what you're missing' checklist" width="86%">
 </p>
 
+<p align="center"><b>⭐ If FundIQ saves you time, please <a href="https://github.com/The-QAI-Lab/FundIQ-Open">star this repo</a></b> — it helps other researchers find it.</p>
+
 ---
 
 ## Contents
@@ -137,13 +139,27 @@ If Windows SmartScreen warns about `run.bat`, choose *More info → Run anyway*,
 <details>
 <summary><b>Linux</b></summary>
 
-1. **Install Python 3.10+**, venv support and git: `sudo apt install python3 python3-venv git` (Debian/Ubuntu) or `sudo dnf install python3 git` (Fedora).
-2. ```bash
+1. **Install Python 3.10+, venv support and git**
+   - Debian / Ubuntu / Mint: `sudo apt install python3 python3-venv git`
+   - Fedora / RHEL: `sudo dnf install python3 git`
+   - Arch: `sudo pacman -S python git`
+2. **Get it and start it**
+   ```bash
    git clone https://github.com/The-QAI-Lab/FundIQ-Open.git
    cd FundIQ-Open
    ./run.sh --demo
    ```
-3. Open **http://127.0.0.1:8787** if your browser doesn't open by itself.
+3. Open **http://127.0.0.1:8787** if your browser doesn't open by itself (headless servers: just browse to it from another machine via an SSH tunnel, `ssh -L 8787:127.0.0.1:8787 user@server`).
+
+**Keep it running in the background (systemd).** After one `./run.sh`, install the ready-made user service from [`deploy/fundiq.service`](./deploy/fundiq.service):
+
+```bash
+mkdir -p ~/.config/systemd/user && cp deploy/fundiq.service ~/.config/systemd/user/
+# edit the two paths inside if you cloned somewhere other than ~/FundIQ-Open
+systemctl --user daemon-reload && systemctl --user enable --now fundiq
+```
+
+It restarts on failure, logs to `journalctl --user -u fundiq -f`, and survives logout with `loginctl enable-linger "$USER"`. Prefer containers? Use the Docker option above.
 </details>
 
 **What you should see:** a page titled *Your funding matches* with three tabs — **Matches**, **Profiles**, **Settings** — and, if you used `--demo`, ranked demo opportunities.

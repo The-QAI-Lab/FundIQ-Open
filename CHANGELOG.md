@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3
+- Linux: friendlier error when `python3-venv` is missing, a ready-made systemd user service (`deploy/fundiq.service`), distro-specific install steps, and a CI job that smoke-tests `run.sh` on Ubuntu
+- README: "star this repo" note
+
 ## 0.5.2
 - README: states that FundIQ has mainly been run on macOS; Windows and Docker paths are lightly tested
 

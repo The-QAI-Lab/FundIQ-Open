@@ -17,7 +17,12 @@ fi
 VENV="${FUNDIQ_VENV:-.venv}"
 if [ ! -x "$VENV/bin/fundiq" ]; then
   echo "First run: setting up FundIQ (about a minute)…"
-  "$PY" -m venv "$VENV"
+  if ! "$PY" -m venv "$VENV" 2>/dev/null; then
+    rm -rf "$VENV"
+    echo "Could not create a virtual environment. On Debian/Ubuntu run:  sudo apt install python3-venv"
+    echo "On Fedora/RHEL it is built in; on Arch install 'python'. Then re-run ./run.sh"
+    exit 1
+  fi
   "$VENV/bin/pip" install --quiet --upgrade pip
   "$VENV/bin/pip" install --quiet .
 fi
