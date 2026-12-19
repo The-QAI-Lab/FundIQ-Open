@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from .schemas import LabProfile, Opportunity, ResearcherProfile
+from .sources.edu import school_domain
 
 _STOP = {"a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has", "have", "in", "is", "it", "its", "of", "on", "or", "that", "the", "this", "to", "was", "were", "will", "with", "their", "our", "we", "you", "your", "they", "them", "these", "those", "who", "which", "into", "than", "then", "also", "can", "may", "must", "should", "any", "all", "such", "more", "most", "other", "new", "use", "used", "using", "based", "program", "programs", "award", "awards", "applicants", "applicant", "funding", "support", "research", "eligible", "eligibility", "application", "applications", "proposal", "proposals", "open", "provide", "provides"}
 _TOKEN = re.compile(r"[a-z][a-z0-9\-\+]{1,}")
@@ -113,8 +114,11 @@ def match_researcher(
 ) -> list[Match]:
     today = today or date.today()
     pvec = corpus.vec(tokenize(researcher_text(r)))
+    my_school = school_domain(r.email)
     out: list[Match] = []
     for o in opps:
+        if o.school_domain and o.school_domain != my_school:
+            continue  # another school's internal funding is not for you
         dl = _days_left(o.deadline, today)
         if dl is not None and dl < 0:
             continue
@@ -154,6 +158,9 @@ def match_researcher(
                 m.reasons.append("Mentions your background: " + ", ".join(hit))
 
         pref = 0.0
+        if o.school_domain:
+            pref += 15
+            m.reasons.append(f"Offered by your school ({o.school_domain})")
         if lab and o.funder and any(_norm(f) and _norm(f) in _norm(o.funder) for f in lab.preferred_funders):
             pref += 8
             m.reasons.append("Preferred funder")
@@ -172,8 +179,11 @@ def match_lab(
 ) -> list[Match]:
     today = today or date.today()
     pvec = corpus.vec(tokenize(lab_text(lab, members)))
+    domains = {d for d in [school_domain(lab.contact_email), *(school_domain(m.email) for m in members)] if d}
     out: list[Match] = []
     for o in opps:
+        if o.school_domain and o.school_domain not in domains:
+            continue
         dl = _days_left(o.deadline, today)
         if dl is not None and dl < 0:
             continue
@@ -202,6 +212,9 @@ def match_lab(
         if flags and "501c3" in flags and "for profit" in text:
             elig -= 5
         pref = 0.0
+        if o.school_domain:
+            pref += 15
+            m.reasons.append(f"Offered by your institution ({o.school_domain})")
         if o.funder and any(_norm(f) and _norm(f) in _norm(o.funder) for f in lab.preferred_funders):
             pref += 8
             m.reasons.append("Preferred funder")

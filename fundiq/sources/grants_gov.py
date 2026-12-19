@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 import httpx
@@ -83,3 +84,33 @@ def fetch(query: str, rows: int = 25, api_key: str | None = None, client: httpx.
     finally:
         if own:
             client.close()
+
+
+DETAIL_URL = "https://api.grants.gov/v1/api/fetchOpportunity"
+_TAGS = re.compile(r"<[^>]+>")
+
+
+def _clean(html: str | None, n: int) -> str:
+    return re.sub(r"\s+", " ", _TAGS.sub(" ", html or "")).strip()[:n]
+
+
+def enrich(o: Opportunity, client: httpx.Client | None = None) -> Opportunity:
+    """Fill description, eligibility and award sizes from the Grants.gov detail endpoint (no key needed)."""
+    oid = o.url.rstrip("/").rsplit("/", 1)[-1]
+    if not oid.isdigit():
+        return o
+    own = client is None
+    client = client or httpx.Client(timeout=30.0)
+    try:
+        r = client.post(DETAIL_URL, json={"opportunityId": int(oid)})
+        r.raise_for_status()
+        syn = ((r.json().get("data") or {}).get("synopsis")) or {}
+    finally:
+        if own:
+            client.close()
+    o.description = _clean(syn.get("synopsisDesc"), 4000) or o.description
+    o.eligibility = _clean(syn.get("applicantEligibilityDesc"), 1500) or o.eligibility
+    o.amount_min = _num(syn.get("awardFloor")) if _num(syn.get("awardFloor")) else o.amount_min
+    o.amount_max = _num(syn.get("awardCeiling")) if _num(syn.get("awardCeiling")) else o.amount_max
+    o.summary = o.summary if "CFDA" not in o.summary else (o.description[:300] or o.summary)
+    return o

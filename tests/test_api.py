@@ -97,10 +97,107 @@ def test_security_headers_and_ui():
 
 
 def test_no_athena_branding_in_public_edition():
+    import os
     import pathlib
     root = pathlib.Path(__file__).resolve().parents[1]
     me = pathlib.Path(__file__).resolve()
-    for f in root.rglob("*"):
-        if f.is_file() and f != me and f.suffix in {".py", ".js", ".html", ".md", ".json", ".yml", ".toml", ".css", ".txt", ".svg"} \
-                and not any(p in f.parts for p in (".git", "fundiq.egg-info", ".pytest_cache", ".venv")):
-            assert "athena" not in f.read_text(encoding="utf-8", errors="ignore").lower(), f
+    skip = {".git", "fundiq.egg-info", ".pytest_cache", ".venv", ".ruff_cache", "__pycache__"}
+    exts = {".py", ".js", ".html", ".md", ".json", ".yml", ".toml", ".css", ".txt", ".svg"}
+    for d, dirs, files in os.walk(root, onerror=lambda e: None):
+        dirs[:] = [x for x in dirs if x not in skip]
+        for n in files:
+            f = pathlib.Path(d) / n
+            if f != me and f.suffix in exts:
+                assert "athena" not in f.read_text(encoding="utf-8", errors="ignore").lower(), f
+
+
+# ---- school (.edu), RePORTER, Grants.gov enrichment ------------------------
+
+SCHOLARSHIP_HTML = """<html><head><title>Undergraduate Research Scholarships | Example University</title>
+<meta name="description" content="Scholarships for undergraduate researchers."></head><body><h1>Undergraduate Research Scholarships</h1>
+<p>Example University offers scholarships to support undergraduate research projects across all disciplines. Students must be enrolled
+full-time and in good standing. Applicants must be undergraduate students with a faculty mentor. The application deadline is March 15, 2099.
+Awards fund summer stipends, supplies and travel to conferences for accepted students who complete a short proposal.</p>
+<a href="/scholarships/travel-awards">Travel award scholarships</a><a href="https://evil.com/scholarship">External scholarship</a></body></html>"""
+
+
+def _edu_client(hits):
+    def handler(req: httpx.Request) -> httpx.Response:
+        hits.append(str(req.url))
+        if req.url.host not in ("www.example.edu", "example.edu"):
+            return httpx.Response(200, text="<html>external</html>", headers={"content-type": "text/html"})
+        if req.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nDisallow: /private/\n")
+        if req.url.path in ("/scholarships", "/scholarships/travel-awards"):
+            return httpx.Response(200, text=SCHOLARSHIP_HTML, headers={"content-type": "text/html"})
+        return httpx.Response(404)
+    return httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False)
+
+
+def test_school_domain_parsing():
+    from fundiq.sources.edu import school_domain
+    assert school_domain("ada@cs.unc.edu") == "unc.edu"
+    assert school_domain("x@student.ox.ac.uk") == "ox.ac.uk"
+    assert school_domain("me@gmail.com") == "" and school_domain("nonsense") == ""
+
+
+def test_edu_discovery_stays_on_domain_and_extracts():
+    from fundiq.sources import edu
+    hits: list[str] = []
+    opps, _ = edu.discover("grad@example.edu", client=_edu_client(hits), check_dns=False, delay=0)
+    assert opps and all(o.school_domain == "example.edu" and o.verify for o in opps)
+    o = next(x for x in opps if x.url.endswith("/scholarships"))
+    assert o.kind == "scholarship" and o.deadline == "2099-03-15" and "undergraduate" in o.career_stages
+    assert "enrolled" in o.eligibility
+    assert not any("evil.com" in h for h in hits)
+
+
+def test_edu_refuses_private_hosts_and_non_academic():
+    from fundiq.sources import edu
+    assert edu.discover("me@gmail.com", check_dns=False)[1].get("error")
+    assert not edu._is_public_host("localhost")
+
+
+def test_student_with_edu_email_sees_school_funding_first():
+    from fundiq.sources import edu
+    client2 = TestClient(app)
+    rid = client2.post("/api/researchers", json={"name": "S", "career_stage": "undergraduate", "email": "s@example.edu", "research_interests": ["robotics"]}).json()["id"]
+    other = client2.post("/api/researchers", json={"name": "T", "career_stage": "undergraduate", "email": "t@elsewhere.edu", "research_interests": ["robotics"]}).json()["id"]
+    opps, _ = edu.discover("example.edu", client=_edu_client([]), check_dns=False, delay=0)
+    for o in opps:
+        store.upsert_opportunity(o)
+    mine = client2.get(f"/api/matches?profile=r:{rid}&kind=school").json()
+    assert mine and all(m["school_domain"] == "example.edu" for m in mine)
+    assert any("Offered by your school" in r for r in mine[0]["reasons"])
+    assert client2.get(f"/api/matches?profile=r:{other}&kind=school").json() == []
+    assert client2.get(f"/api/matches?profile=r:{other}").json() == [] or all(not m["school_domain"] for m in client2.get(f"/api/matches?profile=r:{other}").json())
+
+
+def test_reporter_summary():
+    from fundiq.sources import reporter
+    s = reporter.summarize([
+        {"project_title": "A", "project_num": "1R01", "activity_code": "R01", "award_amount": 100, "fiscal_year": 2025, "agency_ic_admin": {"abbreviation": "NIBIB", "name": "Imaging"}, "organization": {"org_name": "U"}},
+        {"project_title": "B", "project_num": "2R21", "activity_code": "R21", "award_amount": 300, "fiscal_year": 2025, "agency_ic_admin": {"abbreviation": "NIBIB", "name": "Imaging"}, "organization": {"org_name": "V"}}])
+    assert s["institutes"][0]["abbr"] == "NIBIB" and s["institutes"][0]["projects"] == 2 and s["median_award"] == 300
+    assert s["examples"][0]["url"].startswith("https://reporter.nih.gov/")
+
+
+def test_grants_gov_enrich():
+    def handler(req):
+        return httpx.Response(200, json={"data": {"synopsis": {"synopsisDesc": "<p>Quantum <b>sensing</b> awards.</p>", "applicantEligibilityDesc": "Universities", "awardCeiling": "500000", "awardFloor": "none"}}})
+    o = grants_gov.parse_legacy({"id": "42", "title": "T", "agency": "NSF", "cfdaList": ["1"]})
+    o = grants_gov.enrich(o, client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert o.description == "Quantum sensing awards." and o.amount_max == 500000.0 and o.amount_min is None and o.eligibility == "Universities"
+
+
+def test_noise_pages_are_not_opportunities():
+    from fundiq.sources.edu import page_to_opportunity
+    body = "<html><title>Tuition Calculator</title><h1>Tuition Calculator</h1><p>" + "scholarship grant funding " * 60 + "</p></html>"
+    assert page_to_opportunity("https://x.edu/tuition/calc", body, "x.edu") is None
+    news = "<html><title>Big scholarship news</title><h1>Big scholarship news</h1><p>" + "scholarship award " * 60 + "</p></html>"
+    assert page_to_opportunity("https://today.x.edu/all-stories/scholarship-news", news, "x.edu") is None
+
+
+def test_school_urls_setting_validates():
+    r = client.put("/api/settings/school-urls", json=["https://a.edu/scholarships", "javascript:alert(1)", "https://a.edu/scholarships"])
+    assert r.json() == ["https://a.edu/scholarships"]

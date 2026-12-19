@@ -13,3 +13,6 @@ Please report vulnerabilities **privately** via GitHub's "Report a vulnerability
 
 ## Supported versions
 Latest `main` and latest tagged release.
+
+## School crawler
+Only the domain derived from a profile email (plus URLs you paste, if on that domain) is fetched; redirects off-domain, non-HTTP(S) URLs and private/loopback addresses are refused; `robots.txt` is honoured; requests are rate-limited and capped. The email address itself is never transmitted.

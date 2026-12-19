@@ -65,7 +65,7 @@ async function render() {
 }
 
 /* ---------- matches ---------- */
-const KINDS = [['', 'All'], ['grant', 'Grants'], ['fellowship', 'Fellowships'], ['scholarship', 'Scholarships']];
+const KINDS = [['', 'All'], ['grant', 'Grants'], ['fellowship', 'Fellowships'], ['scholarship', 'Scholarships'], ['school', '🎓 My school']];
 const scoreColor = (s) => (s >= 65 ? 'var(--ok)' : s >= 40 ? 'var(--warn)' : 'var(--muted)');
 const STATUS = ['saved', 'preparing', 'submitted', 'awarded', 'declined', 'passed'];
 
@@ -82,6 +82,7 @@ async function viewMatches() {
     h('div', { class: 'bar' },
       h('span', { class: 'muted' }, 'Matching for'), sel,
       h('span', { class: 'spacer' }),
+      h('button', { class: 'ghost', onclick: guard(insightsModal) }, '📊 Who funds this?'),
       h('button', { class: 'ghost', onclick: guard(addOpportunityModal) }, '+ Add'),
       h('button', { class: 'primary', onclick: guard(doSync) }, '↻ Find new funding')),
     h('div', { class: 'bar' },
@@ -101,6 +102,10 @@ async function viewMatches() {
   }
 
   let items;
+  if (state.kind === 'school' && !state.saved && !(await api('/schools')).length) {
+    app.append(h('div', { class: 'empty' }, h('h2', {}, 'Find funding from your school'), h('div', { class: 'muted' }, 'Add your school email (you@school.edu) to your researcher or lab profile and FundIQ will look through your school’s own scholarship, fellowship and grant pages.')));
+    return;
+  }
   if (state.saved) items = (await api('/tracker')).map((o) => ({ ...o, reasons: [], cautions: [], score: null }));
   else items = await api(`/matches?profile=${encodeURIComponent(state.profile)}${state.kind ? '&kind=' + state.kind : ''}`);
 
@@ -141,12 +146,34 @@ function oppCard(o) {
   return h('div', { class: 'card opp' }, body, score);
 }
 
+async function schoolSearch(profile) {
+  toast('🎓 Looking through your school’s funding pages…');
+  try {
+    const r = await api('/sync/school?profile=' + encodeURIComponent(profile), { method: 'POST' });
+    toast(r.found ? `Found ${r.found} school opportunities (${r.added} new)` : 'No public funding pages found on your school site — try a Brave Search key in Settings');
+  } catch (e) { toast(e.message); }
+}
+
 async function doSync() {
   toast('Searching sources…');
   const r = await api('/sync', { method: 'POST' });
   const g = r.grants_gov;
   toast(`Added ${r.catalog.added + g.added} · updated ${r.catalog.updated + g.updated}${g.errors.length ? ' · ' + g.errors[0] : ''}`);
   render();
+}
+
+async function insightsModal() {
+  const d = await api('/insights/funded?profile=' + encodeURIComponent(state.profile));
+  const usd = (n) => (n == null ? 'n/a' : '$' + Number(n).toLocaleString());
+  openModal(h('h2', {}, 'Who funds work like yours?'),
+    h('p', { class: 'muted', style: 'margin-top:0' }, `From NIH RePORTER (awarded projects, last 3 years) for “${d.query.join(', ')}”. These are funded projects, not open calls — use them to pick the right institute and mechanism.`),
+    h('div', { class: 'grid2' },
+      h('div', {}, h('b', {}, 'Top institutes'), d.institutes.map((i) => h('div', { class: 'kv' }, h('span', {}, `${i.abbr} — ${i.name}`), h('span', { class: 'muted' }, i.projects + ' projects')))),
+      h('div', {}, h('b', {}, 'Common mechanisms'), d.mechanisms.map((i) => h('div', { class: 'kv' }, h('code', {}, i.code), h('span', { class: 'muted' }, i.projects + ' projects')),
+        h('div', { class: 'muted', style: 'margin-top:8px' }, 'Median award: ' + usd(d.median_award))))),
+    h('h2', { style: 'margin-top:16px' }, 'Example funded projects'),
+    d.examples.map((e) => h('div', { class: 'person' }, h('a', { href: e.url, target: '_blank', rel: 'noopener noreferrer' }, e.title), h('div', { class: 'muted' }, `${e.org} · ${e.institute} ${e.mechanism} · FY${e.year} · ${usd(e.amount)}`))),
+    h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: closeModal }, 'Close')));
 }
 
 function field(label, input, hint) { return h('div', {}, h('label', {}, label, hint ? h('small', {}, ' — ' + hint) : null), input); }
@@ -185,13 +212,15 @@ function viewProfiles() {
     funders: h('input', { value: join(L.preferred_funders), placeholder: 'NSF, NIH, DOE' }),
     min: h('input', { type: 'number', value: L.min_amount ?? '' }), max: h('input', { type: 'number', value: L.max_amount ?? '' }),
     flags: h('input', { value: join(L.eligibility_flags), placeholder: 'R1, HBCU, EPSCoR, 501c3' }),
+    email: h('input', { type: 'email', value: L.contact_email, placeholder: 'pi@school.edu' }),
   };
   const save = guard(async () => {
     await api('/lab', { method: 'PUT', body: { name: f.name.value, institution: f.institution.value, org_type: f.org_type.value, country: f.country.value.toUpperCase(),
       mission: f.mission.value, research_areas: split(f.areas.value), keywords: split(f.keywords.value), methods: split(f.methods.value),
       preferred_funders: split(f.funders.value), min_amount: f.min.value ? +f.min.value : null, max_amount: f.max.value ? +f.max.value : null,
-      eligibility_flags: split(f.flags.value), state: L.state } });
+      eligibility_flags: split(f.flags.value), state: L.state, contact_email: f.email.value.trim() } });
     toast('Lab profile saved');
+    if (/\.(edu|ac\.[a-z]{2}|edu\.[a-z]{2})$/i.test(f.email.value.trim())) schoolSearch('lab');
   });
   const people = state.researchers.map((r) => h('div', { class: 'person row' },
     h('div', {}, h('b', {}, r.name || 'Unnamed'), h('div', { class: 'muted' }, [r.career_stage.replace('_', ' '), r.field_of_study, r.institution].filter(Boolean).join(' · '))),
@@ -203,7 +232,8 @@ function viewProfiles() {
         h('div', { class: 'full' }, field('Mission', f.mission, 'what your lab does, in a few sentences')),
         h('div', { class: 'full' }, field('Research areas', f.areas)), field('Keywords', f.keywords), field('Methods', f.methods),
         field('Preferred funders', f.funders), field('Eligibility flags', f.flags, 'R1, HBCU, MSI, EPSCoR…'),
-        field('Typical award — min ($)', f.min), field('Typical award — max ($)', f.max)),
+        field('Typical award — min ($)', f.min), field('Typical award — max ($)', f.max),
+        h('div', { class: 'full' }, field('Lab / PI email', f.email, 'optional — a .edu address unlocks your institution’s own funding; only the domain is used'))),
       h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: save }, 'Save lab profile'))),
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, 'Researchers'), h('button', { class: 'ghost', onclick: () => researcherModal() }, '+ Add researcher')),
       people.length ? people : h('div', { class: 'muted' }, 'No researchers yet. Add yourself to unlock fellowship and scholarship matches.')));
@@ -217,18 +247,21 @@ function researcherModal(r) {
     field: h('input', { value: R.field_of_study }), inst: h('input', { value: R.institution }),
     cit: h('input', { value: join(R.citizenship), placeholder: 'US' }), interests: h('input', { value: join(R.research_interests) }),
     kw: h('input', { value: join(R.keywords) }), bio: h('textarea', {}, R.bio),
+    email: h('input', { type: 'email', value: R.email || '', placeholder: 'you@school.edu' }),
     self: h('input', { value: join(R.self_identified), placeholder: 'first-generation, veteran, women in STEM' }),
   };
   const save = guard(async () => {
     const body = { ...R, name: f.name.value, career_stage: f.stage.value, field_of_study: f.field.value, institution: f.inst.value, citizenship: split(f.cit.value),
-      research_interests: split(f.interests.value), keywords: split(f.kw.value), bio: f.bio.value, self_identified: split(f.self.value) };
-    await api(r ? '/researchers/' + r.id : '/researchers', { method: r ? 'PUT' : 'POST', body });
+      research_interests: split(f.interests.value), keywords: split(f.kw.value), bio: f.bio.value, self_identified: split(f.self.value), email: f.email.value.trim() };
+    const saved = await api(r ? '/researchers/' + r.id : '/researchers', { method: r ? 'PUT' : 'POST', body });
     closeModal(); render();
+    if (/\.(edu|ac\.[a-z]{2}|edu\.[a-z]{2})$/i.test(body.email)) schoolSearch('r:' + saved.id);
   });
   const del = guard(async () => { if (confirm('Remove this researcher?')) { await api('/researchers/' + r.id, { method: 'DELETE' }); closeModal(); render(); } });
   openModal(h('h2', {}, r ? 'Edit researcher' : 'Add researcher'),
     h('div', { class: 'grid2' }, field('Name', f.name), field('Career stage', f.stage), field('Field of study', f.field), field('Institution', f.inst),
       field('Citizenship', f.cit, 'country codes, optional'), field('Research interests', f.interests),
+      h('div', { class: 'full' }, field('School email', f.email, 'optional — a .edu address shows scholarships & funding from your school; only the domain is used')),
       field('Keywords', f.kw), field('Background', f.self, 'optional; only used to surface programs you may qualify for'),
       h('div', { class: 'full' }, field('Short bio', f.bio))),
     h('div', { class: 'bar' }, r && h('button', { class: 'ghost danger', onclick: del }, 'Remove'), h('span', { class: 'spacer' }),
@@ -237,7 +270,8 @@ function researcherModal(r) {
 
 /* ---------- settings ---------- */
 async function viewSettings() {
-  const [llm, keys, health] = await Promise.all([api('/settings/llm'), api('/settings/keys'), api('/health')]);
+  const [llm, keys, health, schoolUrls] = await Promise.all([api('/settings/llm'), api('/settings/keys'), api('/health'), api('/settings/school-urls')]);
+  const su = h('textarea', { placeholder: 'https://financialaid.yourschool.edu/scholarships\nhttps://gradschool.yourschool.edu/funding' }, schoolUrls.join('\n'));
   const f = {
     provider: h('select', {}, [['none', 'Off (heuristic mode)'], ['ollama', 'Ollama (local)'], ['openai_compatible', 'OpenAI-compatible server (vLLM, LM Studio, llama.cpp…)'], ['agent_webhook', 'My own agent (webhook)']]
       .map(([v, l]) => h('option', { value: v, selected: v === llm.provider }, l))),
@@ -270,6 +304,9 @@ async function viewSettings() {
     h('div', { class: 'card' }, h('h2', {}, 'Data-source API keys'),
       h('p', { class: 'muted', style: 'margin-top:0' }, 'Keys strengthen discovery. Grants.gov works without one; a Simpler.Grants.gov key adds award sizes and richer text. You can also set keys as environment variables.'),
       keyRows, h('div', { class: 'bar' }, h('div', { style: 'flex:1;min-width:180px' }, nk.name), h('div', { style: 'flex:1;min-width:180px' }, nk.value), h('button', { class: 'primary', onclick: addKey }, 'Add key'))),
+    h('div', { class: 'card' }, h('h2', {}, '🎓 School funding pages'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'FundIQ checks common funding pages on your school’s domain automatically. Some schools block automated access; paste your school’s scholarship, fellowship or research-funding page links here (one per line) and they’ll be used as starting points.'),
+      su, h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: guard(async () => { await api('/settings/school-urls', { method: 'PUT', body: su.value.split('\n') }); toast('Saved — run “Find new funding”'); }) }, 'Save pages'))),
     h('div', { class: 'card' }, h('h2', {}, 'About'),
       h('div', { class: 'muted' }, `FundIQ v${health.version} · assistant: ${health.assistant} · licensed under QAI-NC-26 (non-commercial, no AI training or reverse engineering). `,
         h('a', { href: 'https://github.com/The-QAI-Lab/FundIQ-Open', target: '_blank', rel: 'noopener noreferrer' }, 'Source & docs'), '. Access token: ', health.auth_required ? 'required' : 'off (local only)')));

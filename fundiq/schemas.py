@@ -18,6 +18,7 @@ class LabProfile(BaseModel):
     org_type: str = "university"  # university | nonprofit | company | government | independent
     country: str = "US"
     state: str = ""
+    contact_email: str = Field("", description="Optional lab/PI email; its .edu domain is used to find institutional funding.")
     mission: str = Field("", description="Free-text description of what the lab does.")
     research_areas: list[str] = []
     keywords: list[str] = []
@@ -46,6 +47,7 @@ class ResearcherProfile(BaseModel):
         [], description="Optional. e.g. first-generation, veteran, women-in-STEM. Used only to surface programs you may qualify for."
     )
     gpa: float | None = None
+    email: str = Field("", description="Optional. Only the domain (e.g. unc.edu) is ever used, to find your school's own funding.")
 
 
 class Opportunity(BaseModel):
@@ -69,6 +71,7 @@ class Opportunity(BaseModel):
     url: str = ""
     source: str = "manual"
     verify: bool = False
+    school_domain: str = ""  # set for opportunities found on a school's own .edu site
 
 
 class TrackUpdate(BaseModel):

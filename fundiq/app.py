@@ -13,6 +13,8 @@ from fastapi.staticfiles import StaticFiles
 from . import ASSISTANT_NAME, __version__, config, llm, store, thoth
 from .matching import Corpus, Match, match_lab, match_researcher, opportunity_text, tokenize
 from .schemas import ApiKeyIn, ChatIn, LabProfile, LLMSettings, Opportunity, ResearcherProfile, TrackUpdate
+from .sources import edu as edu_mod
+from .sources import reporter
 from .sources import sync as sync_mod
 
 app = FastAPI(title="FundIQ", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -136,13 +138,58 @@ def sync():
     return sync_mod.sync_all()
 
 
+@app.post("/api/sync/school")
+def sync_school(profile: str = "lab"):
+    """Find funding published on the school's own site, from the profile's email domain."""
+    r = store.get_researcher(int(profile[2:])) if profile.startswith("r:") else None
+    domain = edu_mod.school_domain(r.email if r else store.get_lab().contact_email)
+    if not domain:
+        raise HTTPException(422, "Add an academic email (e.g. you@school.edu) to this profile first.")
+    return sync_mod.sync_school(domain)
+
+
+@app.get("/api/insights/funded")
+def funded_insights(profile: str = "lab"):
+    """NIH RePORTER: which institutes and mechanisms fund work like yours (awarded projects, not open calls)."""
+    lab, r = store.get_lab(), (store.get_researcher(int(profile[2:])) if profile.startswith("r:") else None)
+    terms = (r.research_interests + r.keywords if r else lab.research_areas + lab.keywords)[:3]
+    if not terms:
+        raise HTTPException(422, "Add research interests or areas to your profile first.")
+    try:
+        projects, seen = [], set()
+        for t in terms:  # one search per interest: multi-word AND queries are too strict
+            for p in reporter.search(t, limit=20):
+                if p.get("project_num") not in seen:
+                    seen.add(p.get("project_num"))
+                    projects.append(p)
+    except Exception as e:
+        raise HTTPException(502, f"NIH RePORTER unreachable: {str(e)[:120]}") from e
+    return {"query": terms, **reporter.summarize(projects)}
+
+
+@app.get("/api/settings/school-urls")
+def get_school_urls():
+    return store.get_school_urls()
+
+
+@app.put("/api/settings/school-urls")
+def put_school_urls(urls: list[str]):
+    """Your school's own scholarship/funding pages. Used as extra crawl starting points (same domain only)."""
+    return store.set_school_urls(urls)
+
+
+@app.get("/api/schools")
+def schools():
+    return sync_mod.school_domains()
+
+
 # ---- matching -------------------------------------------------------------
 
 def _compute(profile: str, kind: str | None) -> tuple[list[Match], LabProfile, ResearcherProfile | None]:
     lab = store.get_lab()
     allo = store.list_opportunities()
     corpus = Corpus([tokenize(opportunity_text(o)) for o in allo])
-    pool = [o for o in allo if not kind or o.kind == kind]
+    pool = [o for o in allo if not kind or kind == "school" or o.kind == kind]
     if profile.startswith("r:"):
         r = store.get_researcher(int(profile[2:]))
         if not r:
@@ -162,7 +209,10 @@ def _match_json(m: Match, tracker: dict) -> dict:
 def matches(profile: str = "lab", kind: str | None = None, limit: int = 60, min_score: float = 0):
     ms, _, _ = _compute(profile, kind)
     tr = store.get_tracker()
-    return [_match_json(m, tr) for m in ms if m.score >= min_score][:limit]
+    out = [_match_json(m, tr) for m in ms if m.score >= min_score]
+    if kind == "school":
+        out = [m for m in out if m["school_domain"]]
+    return out[:limit]
 
 
 # ---- tracker --------------------------------------------------------------

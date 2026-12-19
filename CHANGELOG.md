@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — Schools and NIH insight
+- NIH RePORTER connector: "Who funds this?" institutes, mechanisms and award sizes
+- Grants.gov detail enrichment (synopsis, eligibility, award sizes) — no key needed
+- School (.edu / .ac.xx) funding discovery from a profile email domain; school-only visibility and ranking boost
+- Settings: school funding page URLs, Brave Search key
+
 ## 0.1.0 — Initial public edition
 - Lab and researcher profiles
 - Explainable matching for grants, fellowships and scholarships

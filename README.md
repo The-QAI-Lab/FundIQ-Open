@@ -47,7 +47,9 @@ Prefer containers? `cp .env.example .env`, set `FUNDIQ_ACCESS_TOKEN`, then `dock
 
 - **Lab + researcher profiles** drive everything. Match for the *whole lab* (grants) or for *one researcher* (fellowships, scholarships, early-career awards).
 - **Explainable matching** — transparent TF-IDF relevance + eligibility (career stage, citizenship, institution type) + preferences. No black box, no embeddings download. [How it works →](./docs/MATCHING.md)
-- **Grants, fellowships, scholarships** in one library: live Grants.gov search, a bundled catalog of 33 long-running programs, manual add, CSV/JSON import.
+- **Grants, fellowships, scholarships** in one library: live Grants.gov search (auto-enriched with full synopsis, eligibility and award sizes), a bundled catalog of 33 long-running programs, manual add, CSV/JSON import.
+- **🎓 Your school's own funding.** Add a `.edu` (or `.ac.xx`) email to a profile and FundIQ finds scholarships, fellowships and internal grants on *your school's* site and shows them first — only the domain is used. [How →](./docs/SOURCES.md)
+- **📊 Who funds this? (NIH RePORTER)** See which institutes and mechanisms fund work like yours, and at what size, so you aim at the right program.
 - **Thoth**, your funding assistant, connects to **your own LLM** — Ollama, vLLM, LM Studio, llama.cpp, LiteLLM, or your own agent over a webhook. FundIQ ships no model and phones no cloud. [Connect Thoth →](./docs/THOTH.md)
 - **Data-source API keys** in Settings (or environment variables) to strengthen discovery — e.g. a Simpler.Grants.gov key adds award sizes and richer text. Keys are stored owner-only and never shown again.
 - **Tracker** — Saved → Preparing → Submitted → Awarded / Declined / Passed.
@@ -60,6 +62,8 @@ Prefer containers? `cp .env.example .env`, set `FUNDIQ_ACCESS_TOKEN`, then `dock
 flowchart LR
   P["Lab + researcher profiles"] --> M["Matching engine<br/>(explainable, local)"]
   S1["Grants.gov / Simpler"] --> L[("Opportunity library<br/>SQLite")]
+  S4["Your school's .edu site"] --> L
+  R["NIH RePORTER"] -. insights .-> UI
   S2["Bundled catalog"] --> L
   S3["Manual · CSV · JSON · paste"] --> L
   L --> M --> UI["Matches · Tracker"]
@@ -85,6 +89,7 @@ Thoth is **read-only**: it sees your profiles and the opportunity you ask about,
 | Key | What it unlocks |
 |---|---|
 | `SIMPLER_GRANTS_API_KEY` | Simpler.Grants.gov search: award floors/ceilings, eligibility text, better ranking |
+| `BRAVE_SEARCH_API_KEY` | Adds `site:yourschool.edu` search results to school-funding discovery |
 | *Your own* `MY_SOURCE_API_KEY` | Stored for custom connectors you add under `fundiq/sources/` |
 
 Set them in **Settings → Data-source API keys** or as environment variables (environment wins).
@@ -104,17 +109,18 @@ fundiq/
   thoth.py         assistant prompts, fit assessments, opportunity extraction
   llm.py           bring-your-own-LLM transport (Ollama / OpenAI-compatible / webhook)
   store.py         profiles, library, tracker, settings, API-key vault
-  sources/         grants_gov.py · catalog.py · sync.py   ← add connectors here
+  sources/         grants_gov.py · reporter.py · edu.py · catalog.py · sync.py   ← add connectors here
   app.py           FastAPI routes + security middleware
   static/          the entire UI (HTML, CSS, vanilla JS — no build step)
   data/catalog.json
 tests/             matching, API, LLM transport (mocked), security
-docs/              MATCHING · THOTH · API · LICENSE-FAQ
+docs/              MATCHING · SOURCES · THOTH · API · LICENSE-FAQ
 ```
 
 ## Roadmap
 
-- [ ] More connectors: NIH RePORTER, NSF, CORDIS (EU), foundation RSS feeds
+- [ ] More connectors: NSF awards, CORDIS (EU), foundation RSS feeds
+- [ ] Smarter school discovery (sitemaps, PDF scholarship lists)
 - [ ] Optional local embeddings for semantic matching (still offline)
 - [ ] Calendar (.ics) export of deadlines
 - [ ] Lab-wide shared server mode with per-person logins

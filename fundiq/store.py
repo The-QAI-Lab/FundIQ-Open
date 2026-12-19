@@ -13,6 +13,7 @@ from .schemas import LabProfile, LLMSettings, Opportunity, ResearcherProfile
 
 KNOWN_KEYS = {
     "SIMPLER_GRANTS_API_KEY": "Simpler.Grants.gov API key (richer, faster federal grant search)",
+    "BRAVE_SEARCH_API_KEY": "Brave Search API key (finds more scholarship/fellowship pages on school .edu sites)",
 }
 
 
@@ -209,3 +210,14 @@ def set_tracker(oid: int, status: str, note: str) -> None:
 def clear_tracker(oid: int) -> None:
     with db.tx() as c:
         c.execute("DELETE FROM tracker WHERE opportunity_id=?", (oid,))
+
+
+def get_school_urls() -> list[str]:
+    raw = get_setting("school_urls")
+    return db.loads(raw) if raw else []
+
+
+def set_school_urls(urls: list[str]) -> list[str]:
+    clean = list(dict.fromkeys(u.strip() for u in urls if u.strip().startswith(("http://", "https://"))))[:25]
+    set_setting("school_urls", db.dumps(clean))
+    return clean
