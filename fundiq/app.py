@@ -1,23 +1,35 @@
 """FundIQ HTTP API + static UI."""
 from __future__ import annotations
 
+import contextlib
 import csv
 import io
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ASSISTANT_NAME, __version__, config, llm, store, thoth
+from . import ASSISTANT_NAME, __version__, config, llm, scheduler, store, thoth
 from .matching import Corpus, Match, match_lab, match_researcher, opportunity_text, tokenize
 from .schemas import ApiKeyIn, ChatIn, LabProfile, LLMSettings, Opportunity, ResearcherProfile, TrackUpdate
 from .sources import edu as edu_mod
 from .sources import reporter
 from .sources import sync as sync_mod
 
-app = FastAPI(title="FundIQ", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
+_scheduler = scheduler.Scheduler()
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_app):
+    _scheduler.start()  # weekly school-funding refresh
+    yield
+    _scheduler.stop()
+
+
+app = FastAPI(title="FundIQ", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -145,7 +157,9 @@ def sync_school(profile: str = "lab"):
     domain = edu_mod.school_domain(r.email if r else store.get_lab().contact_email)
     if not domain:
         raise HTTPException(422, "Add an academic email (e.g. you@school.edu) to this profile first.")
-    return sync_mod.sync_school(domain)
+    out = sync_mod.sync_school(domain)
+    store.set_setting(f"school_last:{domain}", datetime.now(timezone.utc).isoformat())
+    return out
 
 
 @app.get("/api/insights/funded")
@@ -176,6 +190,17 @@ def get_school_urls():
 def put_school_urls(urls: list[str]):
     """Your school's own scholarship/funding pages. Used as extra crawl starting points (same domain only)."""
     return store.set_school_urls(urls)
+
+
+@app.get("/api/settings/school-refresh")
+def get_school_refresh():
+    return {"enabled": scheduler.enabled(), "interval_days": scheduler.REFRESH_DAYS, "last": scheduler.last_runs(), "schools": sync_mod.school_domains()}
+
+
+@app.put("/api/settings/school-refresh")
+def put_school_refresh(body: dict):
+    store.set_setting("school_refresh", "on" if body.get("enabled") else "off")
+    return get_school_refresh()
 
 
 @app.get("/api/schools")

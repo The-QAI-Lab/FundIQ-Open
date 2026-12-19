@@ -270,7 +270,7 @@ function researcherModal(r) {
 
 /* ---------- settings ---------- */
 async function viewSettings() {
-  const [llm, keys, health, schoolUrls] = await Promise.all([api('/settings/llm'), api('/settings/keys'), api('/health'), api('/settings/school-urls')]);
+  const [llm, keys, health, schoolUrls, refresh] = await Promise.all([api('/settings/llm'), api('/settings/keys'), api('/health'), api('/settings/school-urls'), api('/settings/school-refresh')]);
   const su = h('textarea', { placeholder: 'https://financialaid.yourschool.edu/scholarships\nhttps://gradschool.yourschool.edu/funding' }, schoolUrls.join('\n'));
   const f = {
     provider: h('select', {}, [['none', 'Off (heuristic mode)'], ['ollama', 'Ollama (local)'], ['openai_compatible', 'OpenAI-compatible server (vLLM, LM Studio, llama.cpp…)'], ['agent_webhook', 'My own agent (webhook)']]
@@ -306,7 +306,12 @@ async function viewSettings() {
       keyRows, h('div', { class: 'bar' }, h('div', { style: 'flex:1;min-width:180px' }, nk.name), h('div', { style: 'flex:1;min-width:180px' }, nk.value), h('button', { class: 'primary', onclick: addKey }, 'Add key'))),
     h('div', { class: 'card' }, h('h2', {}, '🎓 School funding pages'),
       h('p', { class: 'muted', style: 'margin-top:0' }, 'FundIQ checks common funding pages on your school’s domain automatically. Some schools block automated access; paste your school’s scholarship, fellowship or research-funding page links here (one per line) and they’ll be used as starting points.'),
-      su, h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: guard(async () => { await api('/settings/school-urls', { method: 'PUT', body: su.value.split('\n') }); toast('Saved — run “Find new funding”'); }) }, 'Save pages'))),
+      su,
+      h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:400' },
+        h('input', { type: 'checkbox', style: 'width:auto', checked: refresh.enabled, onchange: guard(async (e) => { await api('/settings/school-refresh', { method: 'PUT', body: { enabled: e.target.checked } }); toast(e.target.checked ? 'Weekly school refresh on' : 'Weekly school refresh off'); }) }),
+        'Refresh my school’s funding pages every week while FundIQ is running'),
+      h('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, refresh.schools.length ? refresh.schools.map((d) => d + (refresh.last[d] ? ' · last ' + refresh.last[d].slice(0, 10) : ' · not yet')).join('  ·  ') : 'Add a school email to a profile to enable this.'),
+      h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: guard(async () => { await api('/settings/school-urls', { method: 'PUT', body: su.value.split('\n') }); toast('Saved — run “Find new funding”'); }) }, 'Save pages'))),
     h('div', { class: 'card' }, h('h2', {}, 'About'),
       h('div', { class: 'muted' }, `FundIQ v${health.version} · assistant: ${health.assistant} · licensed under QAI-NC-26 (non-commercial, no AI training or reverse engineering). `,
         h('a', { href: 'https://github.com/The-QAI-Lab/FundIQ-Open', target: '_blank', rel: 'noopener noreferrer' }, 'Source & docs'), '. Access token: ', health.auth_required ? 'required' : 'off (local only)')));

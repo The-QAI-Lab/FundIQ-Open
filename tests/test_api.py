@@ -201,3 +201,37 @@ def test_noise_pages_are_not_opportunities():
 def test_school_urls_setting_validates():
     r = client.put("/api/settings/school-urls", json=["https://a.edu/scholarships", "javascript:alert(1)", "https://a.edu/scholarships"])
     assert r.json() == ["https://a.edu/scholarships"]
+
+
+def test_weekly_school_refresh_runs_only_when_due(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from fundiq import scheduler
+    from fundiq.sources import sync as sync_mod
+    client.post("/api/researchers", json={"name": "S", "email": "s@example.edu"})
+    calls = []
+    monkeypatch.setattr(sync_mod, "sync_school", lambda d, **kw: calls.append(d) or {"domain": d, "found": 0})
+    now = datetime(2030, 1, 8, tzinfo=timezone.utc)
+    assert len(scheduler.run_due(now)) == 1            # never refreshed -> due
+    assert scheduler.run_due(now + timedelta(days=6)) == []  # 6 days later -> not due
+    assert len(scheduler.run_due(now + timedelta(days=7))) == 1  # a week later -> due again
+    assert calls == ["example.edu", "example.edu"]
+    store.set_setting("school_refresh", "off")
+    assert scheduler.enabled() is False
+    r = client.put("/api/settings/school-refresh", json={"enabled": True}).json()
+    assert r["enabled"] is True and "example.edu" in r["schools"] and r["last"]["example.edu"]
+
+
+def test_failed_refresh_is_recorded_and_not_retried_immediately(monkeypatch):
+    from datetime import datetime, timezone
+
+    from fundiq import scheduler
+    from fundiq.sources import sync as sync_mod
+    client.post("/api/researchers", json={"name": "S", "email": "s@example.edu"})
+
+    def boom(d, **kw):
+        raise RuntimeError("blocked")
+    monkeypatch.setattr(sync_mod, "sync_school", boom)
+    now = datetime(2030, 1, 8, tzinfo=timezone.utc)
+    assert scheduler.run_due(now)[0]["error"] == "blocked"
+    assert scheduler.run_due(now) == []

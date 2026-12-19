@@ -16,6 +16,8 @@
 3. Opportunities from your school are shown first (🎓 **My school** tab) and are **only visible to profiles with that school's domain** — another school's internal funding is never ranked for you.
 4. Supports `.edu`, `.edu.xx` and `.ac.xx` domains.
 
+**Weekly refresh.** While FundIQ is running, a built-in scheduler re-crawls each profile's school every 7 days (checked hourly, one school at a time). Toggle it in **Settings → School funding pages** or disable it with `FUNDIQ_SCHEDULER=0`. It only runs while the server is up, and a failed or blocked refresh is recorded and retried the following week rather than hammering the site.
+
 **Be a good citizen.** The crawler identifies itself, honours `robots.txt`, rate-limits (≈0.4 s/request), caps total requests, stays on the derived domain, refuses private/internal addresses, and does not try to get around blocks.
 
 **Limits.** Some schools block automated access (e.g. return 403 to any non-browser client) and many scholarship databases sit behind logins or JavaScript. Then FundIQ finds little or nothing. Two fixes:

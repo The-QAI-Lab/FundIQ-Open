@@ -5,6 +5,7 @@
 - Grants.gov detail enrichment (synopsis, eligibility, award sizes) — no key needed
 - School (.edu / .ac.xx) funding discovery from a profile email domain; school-only visibility and ranking boost
 - Settings: school funding page URLs, Brave Search key
+- Weekly background refresh of each profile's school funding pages (toggle in Settings, `FUNDIQ_SCHEDULER=0` to disable)
 
 ## 0.1.0 — Initial public edition
 - Lab and researcher profiles

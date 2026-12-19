@@ -48,7 +48,7 @@ Prefer containers? `cp .env.example .env`, set `FUNDIQ_ACCESS_TOKEN`, then `dock
 - **Lab + researcher profiles** drive everything. Match for the *whole lab* (grants) or for *one researcher* (fellowships, scholarships, early-career awards).
 - **Explainable matching** — transparent TF-IDF relevance + eligibility (career stage, citizenship, institution type) + preferences. No black box, no embeddings download. [How it works →](./docs/MATCHING.md)
 - **Grants, fellowships, scholarships** in one library: live Grants.gov search (auto-enriched with full synopsis, eligibility and award sizes), a bundled catalog of 33 long-running programs, manual add, CSV/JSON import.
-- **🎓 Your school's own funding.** Add a `.edu` (or `.ac.xx`) email to a profile and FundIQ finds scholarships, fellowships and internal grants on *your school's* site and shows them first — only the domain is used. [How →](./docs/SOURCES.md)
+- **🎓 Your school's own funding.** Add a `.edu` (or `.ac.xx`) email to a profile and FundIQ finds scholarships, fellowships and internal grants on *your school's* site and shows them first, refreshing weekly while FundIQ runs — only the domain is used. [How →](./docs/SOURCES.md)
 - **📊 Who funds this? (NIH RePORTER)** See which institutes and mechanisms fund work like yours, and at what size, so you aim at the right program.
 - **Thoth**, your funding assistant, connects to **your own LLM** — Ollama, vLLM, LM Studio, llama.cpp, LiteLLM, or your own agent over a webhook. FundIQ ships no model and phones no cloud. [Connect Thoth →](./docs/THOTH.md)
 - **Data-source API keys** in Settings (or environment variables) to strengthen discovery — e.g. a Simpler.Grants.gov key adds award sizes and richer text. Keys are stored owner-only and never shown again.
