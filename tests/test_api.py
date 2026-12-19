@@ -293,3 +293,68 @@ def test_matches_endpoint_includes_verdict_and_gaps():
     assert any(r["status"] == "missing" and r["advice"] for r in g["requirements"])
     ex = client.get(f"/api/thoth/explain/{g['id']}?profile=r:{rid}").json()
     assert "To close:" in ex["text"]
+
+
+# ---- prep plan --------------------------------------------------------------
+
+def _grfp_with_profile():
+    rid = client.post("/api/researchers", json={"name": "Ada", "career_stage": "phd", "citizenship": ["US"], "research_interests": ["physics"], "materials_ready": ["transcripts"]}).json()["id"]
+    for o in catalog.load():
+        store.upsert_opportunity(o)
+    grfp = next(o for o in store.list_opportunities() if "GRFP" in o.title)
+    return rid, grfp
+
+
+def test_plan_counts_back_from_deadline_and_flags_late_items():
+    from datetime import date
+
+    from fundiq.prep import build_plan
+    from fundiq.readiness import analyze
+    from fundiq.schemas import ResearcherProfile
+    o = Opportunity(title="X", deadline="2030-03-31", requirements=[{"key": "personal_statement"}, {"key": "recommendation_letters", "value": 3}, {"key": "research_experience"}])
+    a = analyze(o, ResearcherProfile(name="A", career_stage="phd"), 60)
+    far = build_plan(o, a, today=date(2030, 1, 1))
+    t = {x["key"]: x for x in far["tasks"]}
+    assert t["recommendation_letters"]["due_by"] == "2030-03-27" and t["recommendation_letters"]["start_by"] == "2030-02-27"
+    assert t["recommendation_letters"]["status"] == "on_track" and far["tasks"][0]["key"] == "research_experience"  # earliest start (longest lead) first
+    assert far["milestones"][-1]["due_by"] == "2030-03-31"
+    near = build_plan(o, a, today=date(2030, 3, 20))
+    st = {x["key"]: x["status"] for x in near["tasks"]}
+    assert st["recommendation_letters"] == "not_feasible" and st["research_experience"] == "not_feasible"
+    assert near["summary"]["not_feasible"] and "can't realistically" in near["summary"]["message"]
+
+
+def test_plan_without_deadline_and_past_deadline():
+    from datetime import date
+
+    from fundiq.prep import build_plan
+    o = Opportunity(title="Y", requirements=[{"key": "cv"}])
+    a = {"requirements": [{"key": "cv", "label": "CV", "status": "missing", "advice": "x", "blocking": False}]}
+    p = build_plan(o, a, today=date(2030, 1, 1))
+    assert p["summary"]["deadline"] is None and p["tasks"][0]["status"] == "no_deadline" and "No fixed deadline" in p["summary"]["message"]
+    o.deadline = "2029-01-01"
+    assert "passed" in build_plan(o, a, today=date(2030, 1, 1))["summary"]["message"]
+
+
+def test_prep_endpoints_done_outline_and_ics():
+    rid, grfp = _grfp_with_profile()
+    r = client.get(f"/api/prep/{grfp.id}?profile=r:{rid}").json()
+    keys = {t["key"] for t in r["tasks"]}
+    assert {"personal_statement", "research_statement", "recommendation_letters"} <= keys and "transcripts" not in keys
+    assert client.post(f"/api/prep/{grfp.id}/done?profile=r:{rid}", json={"key": "personal_statement"}).json() == {"ok": True}
+    assert "personal_statement" in client.get("/api/researchers").json()[0]["materials_ready"]
+    assert "personal_statement" not in {t["key"] for t in client.get(f"/api/prep/{grfp.id}?profile=r:{rid}").json()["tasks"]}
+    assert client.post(f"/api/prep/{grfp.id}/done?profile=r:{rid}", json={"key": "publications"}).status_code == 422
+    out = client.post(f"/api/prep/{grfp.id}/outline?profile=r:{rid}", json={"key": "research_statement"}).json()
+    assert out["mode"] == "template" and "Timeline" in out["text"]
+
+
+def test_ics_export_is_valid_shape():
+    rid, _ = _grfp_with_profile()
+    o = Opportunity(title="Dated, Grant; test", deadline="2099-06-30", requirements=[{"key": "cv"}])
+    oid, _ = store.upsert_opportunity(o)
+    r = client.get(f"/api/prep/{oid}/calendar.ics?profile=r:{rid}")
+    assert r.headers["content-type"].startswith("text/calendar")
+    body = r.text
+    assert body.startswith("BEGIN:VCALENDAR") and "DTSTART;VALUE=DATE:20990627" in body and "Dated\\, Grant\\; test" in body
+    assert body.count("BEGIN:VEVENT") == body.count("END:VEVENT") >= 3

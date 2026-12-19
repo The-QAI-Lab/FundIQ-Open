@@ -142,6 +142,7 @@ function oppCard(o) {
       ? h('select', { onchange: guard(async (e) => { await api('/tracker/' + o.id, { method: 'PUT', body: { status: e.target.value, note: tr.note || '' } }); toast('Updated'); }) },
         STATUS.map((s) => h('option', { value: s, selected: s === tr.status }, s[0].toUpperCase() + s.slice(1))))
       : h('button', { class: 'ghost', onclick: guard(async () => { await api('/tracker/' + o.id, { method: 'PUT', body: { status: 'saved' } }); toast('Saved'); render(); }) }, '★ Save'),
+    h('button', { class: 'ghost', onclick: guard(() => prepModal(o)) }, '📅 Prep plan'),
     h('button', { class: 'ghost', onclick: () => askThoth(o) }, '𓅞 Ask Thoth'),
     o.url && h('a', { href: o.url, target: '_blank', rel: 'noopener noreferrer' }, 'Official page ↗'),
     tr && h('button', { class: 'ghost', onclick: guard(async () => { await api('/tracker/' + o.id, { method: 'DELETE' }); render(); }) }, 'Remove'),
@@ -180,6 +181,40 @@ async function doSync() {
   const g = r.grants_gov;
   toast(`Added ${r.catalog.added + g.added} · updated ${r.catalog.updated + g.updated}${g.errors.length ? ' · ' + g.errors[0] : ''}`);
   render();
+}
+
+const PSTAT = { late: ['Start now — behind', 'v-bad'], tight: ['Start this week', 'v-long'], on_track: ['On track', 'v-apply'], long_term: ['Long-term', 'v-low'],
+  not_feasible: ['Not feasible by deadline', 'v-bad'], no_deadline: ['Plan ahead', 'v-low'] };
+async function prepModal(o) {
+  const pf = encodeURIComponent(state.profile);
+  const p = await api(`/prep/${o.id}?profile=${pf}`);
+  const S = p.summary;
+  const list = h('div', {});
+  const out = h('div', { class: 'card', hidden: true, style: 'white-space:pre-wrap;margin:12px 0 0' });
+  const fmt = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—');
+  p.tasks.forEach((t) => list.append(h('div', { class: 'req' },
+    h('div', { style: 'flex:1' }, h('b', {}, t.label), t.unknown && h('span', { class: 'muted' }, ' (not in your profile yet)'),
+      h('div', { class: 'muted' }, t.start_by ? `Start ${fmt(t.start_by)} → due ${fmt(t.due_by)} · about ${t.lead_days} days` : `About ${t.lead_days} days`),
+      t.advice && h('div', { class: 'muted' }, '→ ' + t.advice),
+      h('div', { class: 'actions' },
+        h('span', { class: 'pill ' + PSTAT[t.status][1] }, PSTAT[t.status][0]),
+        t.has_outline && h('button', { class: 'ghost', onclick: guard(async () => {
+          out.hidden = false; out.textContent = 'Thoth is outlining…';
+          const r = await api(`/prep/${o.id}/outline?profile=${pf}`, { method: 'POST', body: { key: t.key } });
+          out.textContent = t.label + (r.mode === 'template' ? ' — template (connect an LLM in Settings for a tailored outline)' : ' — outline by Thoth') + '\n\n' + r.text;
+        }) }, '𓅞 Outline'),
+        t.can_mark_done && h('button', { class: 'ghost', onclick: guard(async () => { await api(`/prep/${o.id}/done?profile=${pf}`, { method: 'POST', body: { key: t.key } }); toast('Marked done — saved to your profile'); closeModal(); render(); }) }, '✓ I have this'))))));
+  const ms = h('div', { class: 'muted', style: 'margin-top:10px' }, p.milestones.filter((m) => m.due_by).map((m) => `${fmt(m.due_by)} · ${m.label}`).join('   |   '));
+  const dl = guard(async () => {
+    const tok = localStorage.getItem('fundiq_token');
+    const res = await fetch(`/api/prep/${o.id}/calendar.ics?profile=${pf}`, { headers: tok ? { 'X-FundIQ-Token': tok } : {} });
+    const url = URL.createObjectURL(await res.blob()); const a = h('a', { href: url, download: 'fundiq-prep-plan.ics' }); document.body.append(a); a.click(); a.remove();
+  });
+  openModal(h('h2', {}, '📅 Prep plan'), h('div', {}, h('b', {}, p.opportunity.title)),
+    h('div', { class: 'verdict ' + (S.not_feasible.length ? 'v-bad' : S.start_today ? 'v-long' : 'v-apply') }, S.message),
+    h('div', { class: 'muted', style: 'margin-top:8px' }, [S.deadline && `Deadline ${S.deadline}`, S.days_left != null && `${S.days_left} days left`, `${S.tasks} item(s) to prepare`, `Readiness ${p.readiness ?? 'n/a'}%`].filter(Boolean).join(' · ')),
+    p.tasks.length ? list : h('p', {}, 'Nothing missing from the identified requirements — review the official page and submit with a buffer.'), ms, out,
+    h('div', { class: 'bar' }, p.milestones.some((m) => m.due_by) && h('button', { class: 'ghost', onclick: dl }, '⬇ Add to calendar (.ics)'), h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: closeModal }, 'Close')));
 }
 
 async function insightsModal() {

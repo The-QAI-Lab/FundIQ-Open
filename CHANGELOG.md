@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — Prep plan
+- Dated prep plan per opportunity, scheduled backwards from the deadline with lead times and feasibility flags
+- Thoth outlines for statements, research plans, budgets, DMPs and recommender requests (templates offline; tailored with your LLM)
+- "I have this" updates your profile; `.ics` calendar export
+
 ## 0.3.0 — Should I apply?
 - Verdict (apply / promising / long shot / low / ineligible) and readiness % on every match
 - "What you're missing" checklist with next steps; requirement extraction + curated requirements for flagship programs

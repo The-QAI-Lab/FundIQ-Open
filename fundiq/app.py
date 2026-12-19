@@ -9,11 +9,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import ASSISTANT_NAME, __version__, config, llm, scheduler, store, thoth
 from .matching import Corpus, Match, match_lab, match_researcher, opportunity_text, tokenize
+from .prep import MATERIAL_KEYS, build_plan, to_ics
 from .readiness import analyze
 from .schemas import ApiKeyIn, ChatIn, LabProfile, LLMSettings, Opportunity, ResearcherProfile, TrackUpdate
 from .sources import edu as edu_mod
@@ -330,6 +331,60 @@ def thoth_chat(c: ChatIn):
     try:
         opp = store.get_opportunity(c.opportunity_id) if c.opportunity_id else None
         return thoth.chat(c.message, store.get_lab(), _who(c.profile), opp)
+    except llm.LLMUnavailable as e:
+        raise HTTPException(502, str(e)) from e
+
+
+def _plan_for(oid: int, profile: str):
+    ms, lab, who = _compute(profile, None)
+    o = store.get_opportunity(oid)
+    if not o:
+        raise HTTPException(404, "Opportunity not found")
+    m = next((x for x in ms if x.opportunity.id == oid), None)
+    fit, days = (m.score, m.days_left) if m else (0.0, None)
+    a = analyze(o, who or lab, fit, days)
+    return o, lab, who, a, build_plan(o, a)
+
+
+@app.get("/api/prep/{oid}")
+def prep(oid: int, profile: str = "lab"):
+    """Dated prep plan counting back from the deadline, built from what you're still missing."""
+    o, _, _, a, plan = _plan_for(oid, profile)
+    return {"opportunity": {"id": o.id, "title": o.title, "url": o.url}, "verdict": a["verdict_label"], "readiness": a["readiness"], **plan}
+
+
+@app.get("/api/prep/{oid}/calendar.ics")
+def prep_ics(oid: int, profile: str = "lab"):
+    o, _, _, _, plan = _plan_for(oid, profile)
+    return Response(to_ics(o, plan), media_type="text/calendar", headers={"Content-Disposition": 'attachment; filename="fundiq-prep-plan.ics"'})
+
+
+@app.post("/api/prep/{oid}/done")
+def prep_done(oid: int, body: dict, profile: str = "lab"):
+    """Tick off a material you now have; it is saved to the profile so every checklist updates."""
+    key = str(body.get("key", ""))
+    if key not in MATERIAL_KEYS:
+        raise HTTPException(422, "That item can't be ticked off — it depends on your history, not a document.")
+    if profile.startswith("r:"):
+        r = store.get_researcher(int(profile[2:]))
+        if not r:
+            raise HTTPException(404, "Researcher not found")
+        if key not in r.materials_ready:
+            r.materials_ready.append(key)
+        store.save_researcher(r, r.id)
+    else:
+        lab = store.get_lab()
+        if key not in lab.materials_ready:
+            lab.materials_ready.append(key)
+        store.save_lab(lab)
+    return {"ok": True}
+
+
+@app.post("/api/prep/{oid}/outline")
+def prep_outline(oid: int, body: dict, profile: str = "lab"):
+    o, lab, who, _, _ = _plan_for(oid, profile)
+    try:
+        return thoth.draft_outline(str(body.get("key", "")), o, lab, who)
     except llm.LLMUnavailable as e:
         raise HTTPException(502, str(e)) from e
 

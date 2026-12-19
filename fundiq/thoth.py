@@ -113,3 +113,20 @@ def extract_opportunity(text: str, url: str = "") -> Opportunity:
         return o
     except Exception:  # noqa: BLE001 - malformed model output falls back to the plain import
         return base
+
+
+def draft_outline(key: str, opp: Opportunity, lab: LabProfile, researcher: ResearcherProfile | None) -> dict:
+    """An *outline* (never a finished text) for one missing item. Works offline from templates; richer with your LLM."""
+    from .prep import LEAD, OUTLINES  # local import: avoids a cycle at module load
+    template = OUTLINES.get(key, [])
+    settings = store.get_llm()
+    if settings.provider == "none" or not template:
+        return {"mode": "template", "outline": template, "text": "\n".join(f"• {t}" for t in template) or "No template for this item yet — ask Thoth in chat."}
+    prompt = (
+        f"Create a tailored outline (not full prose) for the '{key.replace('_', ' ')}' of this application. Use the template below as the "
+        "skeleton and fill each bullet with specific prompts drawn from the profile. Where the profile lacks a fact, write "
+        "[ADD: what to put here] — never invent achievements, numbers or experiences.\n"
+        f"Template: {template}\n<data profile>{_profile_block(lab, researcher)}</data>\n<data opportunity>{_opp_block(opp)}</data>"
+    )
+    r = llm.chat(settings, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}])
+    return {"mode": "llm", "model": r.model, "text": r.text, "outline": template, "known": list(LEAD)[:0]}

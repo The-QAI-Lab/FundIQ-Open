@@ -30,6 +30,19 @@ Open any card's checklist to see each requirement as ✓ met, ✗ missing or ? u
 
 Whether you meet them comes from your profile: GPA, publications, years of experience, experience tags and the **materials you already have**. Fill those in under **Profiles** (researcher or lab) and the checklist updates. Extraction is heuristic and can miss or misread items — the checklist is a planning aid, not the funder's rules.
 
+## Prep plan
+
+Press **📅 Prep plan** on any card to turn the missing items into a dated checklist that counts back from the deadline.
+
+- Each item has a rule-of-thumb lead time that includes waiting on other people (e.g. recommendation letters ~4 weeks, SAM.gov registration ~6 weeks, IRB ~6 weeks, personal statement ~2 weeks, CV ~4 days). Plans finish **3 days before the deadline** to leave a buffer for portal problems.
+- Items are tagged **On track**, **Start this week**, **Start now — behind**, **Not feasible by deadline** (e.g. needing a publication in 10 days) or **Long-term**, and the top line says in one sentence whether the deadline is realistic.
+- **✓ I have this** records a finished document in your profile, so every checklist and verdict updates.
+- **𓅞 Outline** gives a section-by-section outline for statements, research plans, budgets, data-management plans and recommender requests. It works offline from templates; with your LLM connected, Thoth tailors it to your profile and marks unknowns as `[ADD: …]` rather than inventing achievements. Thoth gives outlines, not finished essays.
+- **⬇ Add to calendar** exports every start/due date and milestone as an `.ics` file.
+- No stated deadline? You get an estimate of weeks needed and a reminder to confirm the next cycle's date.
+
+Lead times are estimates, not funder rules.
+
 ## Whose profile?
 
 - **Whole lab** — lab mission, areas, keywords and methods, plus the interests of every researcher (grants are the natural fit; fellowships and scholarships are flagged as "funds individuals").
