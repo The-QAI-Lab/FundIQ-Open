@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1
+- Light/dark mode switch in the header (☀️/🌙). Follows your system by default; your choice is remembered on this device
+
 ## 0.5.0 — Ready to share
 - Demo mode (`fundiq demo`, `./run.sh --demo`, one-click on the empty screen) with fictional data; removable in Settings
 - One-command launchers `run.sh` / `run.bat`; `fundiq serve --open`

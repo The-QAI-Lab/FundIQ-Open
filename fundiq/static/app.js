@@ -384,6 +384,24 @@ async function viewSettings() {
         h('a', { href: 'https://github.com/The-QAI-Lab/FundIQ-Open', target: '_blank', rel: 'noopener noreferrer' }, 'Source & docs'), '. Access token: ', health.auth_required ? 'required' : 'off (local only)')));
 }
 
+/* ---------- light / dark mode ---------- */
+// Default follows your system; the button overrides it and remembers your choice on this device.
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+const currentTheme = () => document.documentElement.dataset.theme || (systemDark.matches ? 'dark' : 'light');
+function paintThemeButton() {
+  const dark = currentTheme() === 'dark';
+  $('#themeBtn').textContent = dark ? '☀️' : '🌙';
+  $('#themeBtn').title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+}
+$('#themeBtn').onclick = () => {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('fundiq_theme', next); } catch { /* private mode: still switches for this visit */ }
+  paintThemeButton();
+};
+systemDark.addEventListener('change', paintThemeButton);
+paintThemeButton();
+
 /* ---------- Thoth drawer ---------- */
 const drawer = $('#thoth'), log = $('#thothLog');
 let thothOpp = null;
