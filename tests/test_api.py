@@ -358,3 +358,24 @@ def test_ics_export_is_valid_shape():
     body = r.text
     assert body.startswith("BEGIN:VCALENDAR") and "DTSTART;VALUE=DATE:20990627" in body and "Dated\\, Grant\\; test" in body
     assert body.count("BEGIN:VEVENT") == body.count("END:VEVENT") >= 3
+
+
+# ---- demo mode ---------------------------------------------------------------
+
+def test_demo_loads_matches_and_removes_cleanly():
+    assert client.post("/api/demo").json() == {"researchers": 3, "opportunities": 8}
+    assert client.get("/api/demo").json() == {"active": True}
+    rs = client.get("/api/researchers").json()
+    ms = client.get(f"/api/matches?profile=r:{rs[1]['id']}").json()
+    assert ms and all(m["title"].startswith("[Demo]") for m in ms) and any(m["verdict"] == "apply" or m["verdict"] == "consider" for m in ms)
+    grad = next(m for m in ms if "Graduate Research Fellowship" in m["title"])
+    assert grad["readiness"] is not None and any(r["status"] == "missing" for r in grad["requirements"])
+    assert client.post("/api/demo").status_code == 200  # reload is idempotent
+    assert client.delete("/api/demo").json()["removed"] == 11
+    assert client.get("/api/researchers").json() == [] and client.get("/api/lab").json()["name"] == ""
+    assert client.get("/api/opportunities").json() == []
+
+
+def test_demo_refuses_to_overwrite_real_profile():
+    client.put("/api/lab", json={"name": "My Real Lab", "research_areas": ["x"]})
+    assert client.post("/api/demo").status_code == 409

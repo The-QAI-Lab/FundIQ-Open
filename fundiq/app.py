@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import ASSISTANT_NAME, __version__, config, llm, scheduler, store, thoth
+from . import demo as demo_mod
 from .matching import Corpus, Match, match_lab, match_researcher, opportunity_text, tokenize
 from .prep import MATERIAL_KEYS, build_plan, to_ics
 from .readiness import analyze
@@ -51,6 +52,27 @@ async def guard(request: Request, call_next):
 @app.get("/api/health")
 def health():
     return {"ok": True, "version": __version__, "assistant": ASSISTANT_NAME, "auth_required": bool(config.access_token())}
+
+
+# ---- demo data --------------------------------------------------------------
+
+@app.get("/api/demo")
+def demo_status():
+    return {"active": demo_mod.active()}
+
+
+@app.post("/api/demo")
+def demo_load():
+    """Load a fictional lab, researchers and opportunities. Refuses to touch an existing real profile."""
+    lab = store.get_lab()
+    if not demo_mod.active() and (lab.name or lab.research_areas or store.list_researchers()):
+        raise HTTPException(409, "You already have a profile. Demo data only loads into an empty FundIQ.")
+    return demo_mod.load()
+
+
+@app.delete("/api/demo")
+def demo_remove():
+    return demo_mod.remove()
 
 
 # ---- profiles -------------------------------------------------------------

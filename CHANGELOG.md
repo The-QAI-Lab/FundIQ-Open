@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 — Ready to share
+- Demo mode (`fundiq demo`, `./run.sh --demo`, one-click on the empty screen) with fictional data; removable in Settings
+- One-command launchers `run.sh` / `run.bat`; `fundiq serve --open`
+- README rewritten: per-OS local setup, first-ten-minutes tour, Thoth/LLM, keys, shared-server, data & backups, troubleshooting; screenshots
+
 ## 0.4.0 — Prep plan
 - Dated prep plan per opportunity, scheduled backwards from the deadline with lead times and feasibility flags
 - Thoth outlines for statements, research plans, budgets, DMPs and recommender requests (templates offline; tailored with your LLM)

@@ -106,7 +106,8 @@ async function viewMatches() {
         h('div', {}, h('b', {}, '1 · Lab profile'), h('div', { class: 'muted' }, 'Research areas, keywords, institution.')),
         h('div', {}, h('b', {}, '2 · Researchers'), h('div', { class: 'muted' }, 'Add yourself and your team.')),
         h('div', {}, h('b', {}, '3 · Find funding'), h('div', { class: 'muted' }, 'Pull in live opportunities.'))),
-      h('p', {}, h('button', { class: 'primary', onclick: () => document.querySelector('[data-view=profiles]').click() }, 'Build my profile'))));
+      h('p', {}, h('button', { class: 'primary', onclick: () => document.querySelector('[data-view=profiles]').click() }, 'Build my profile'), ' ',
+        h('button', { class: 'ghost', onclick: guard(async () => { await api('/demo', { method: 'POST' }); toast('Demo loaded — explore, then remove it in Settings'); render(); }) }, 'Or try it with demo data'))));
     return;
   }
 
@@ -333,7 +334,7 @@ function researcherModal(r) {
 
 /* ---------- settings ---------- */
 async function viewSettings() {
-  const [llm, keys, health, schoolUrls, refresh] = await Promise.all([api('/settings/llm'), api('/settings/keys'), api('/health'), api('/settings/school-urls'), api('/settings/school-refresh')]);
+  const [llm, keys, health, schoolUrls, refresh, demo] = await Promise.all([api('/settings/llm'), api('/settings/keys'), api('/health'), api('/settings/school-urls'), api('/settings/school-refresh'), api('/demo')]);
   const su = h('textarea', { placeholder: 'https://financialaid.yourschool.edu/scholarships\nhttps://gradschool.yourschool.edu/funding' }, schoolUrls.join('\n'));
   const f = {
     provider: h('select', {}, [['none', 'Off (heuristic mode)'], ['ollama', 'Ollama (local)'], ['openai_compatible', 'OpenAI-compatible server (vLLM, LM Studio, llama.cpp…)'], ['agent_webhook', 'My own agent (webhook)']]
@@ -375,6 +376,9 @@ async function viewSettings() {
         'Refresh my school’s funding pages every week while FundIQ is running'),
       h('div', { class: 'muted', style: 'font-size:13px;margin-top:4px' }, refresh.schools.length ? refresh.schools.map((d) => d + (refresh.last[d] ? ' · last ' + refresh.last[d].slice(0, 10) : ' · not yet')).join('  ·  ') : 'Add a school email to a profile to enable this.'),
       h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: guard(async () => { await api('/settings/school-urls', { method: 'PUT', body: su.value.split('\n') }); toast('Saved — run “Find new funding”'); }) }, 'Save pages'))),
+    demo.active && h('div', { class: 'card' }, h('h2', {}, 'Demo data'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'You are viewing fictional demo data ([Demo] opportunities, a demo lab and three demo researchers).'),
+      h('div', { class: 'bar' }, h('button', { class: 'ghost danger', onclick: guard(async () => { await api('/demo', { method: 'DELETE' }); toast('Demo data removed'); render(); }) }, 'Remove demo data'))),
     h('div', { class: 'card' }, h('h2', {}, 'About'),
       h('div', { class: 'muted' }, `FundIQ v${health.version} · assistant: ${health.assistant} · licensed under QAI-NC-26 (non-commercial, no AI training or reverse engineering). `,
         h('a', { href: 'https://github.com/The-QAI-Lab/FundIQ-Open', target: '_blank', rel: 'noopener noreferrer' }, 'Source & docs'), '. Access token: ', health.auth_required ? 'required' : 'off (local only)')));
