@@ -11,6 +11,13 @@ Please report vulnerabilities **privately** via GitHub's "Report a vulnerability
 - Thoth is read-only and treats funder text as untrusted data (prompt-injection hardening), but a connected LLM can still produce wrong or manipulated text — verify before acting.
 - Outbound requests go only to sources you sync and the LLM address you configure. Treat the LLM address as trusted: a malicious value could make the server call internal URLs (SSRF), so don't expose the settings API to untrusted users.
 
+## Documents you upload
+
+Files are limited to PDF, DOCX, TXT and MD (10 MB each, 60 per profile) and checked for the right file signature. Text is extracted
+locally (pure-Python `pypdf` for PDFs; DOCX is read as a zip with a size guard and no XML parser). Downloads are served as
+attachments with `X-Content-Type-Options: nosniff` and a sandbox CSP, so an uploaded file can't run in the app's origin. Links must be
+`http(s)`. Stored documents are in your database file: protect it like your other research files and see "Back up" in the README.
+
 ## Supported versions
 Latest `main` and latest tagged release.
 

@@ -96,6 +96,8 @@ def _eval_researcher(item: dict, r: ResearcherProfile) -> Req | None:
     if k in LAB_KEYS - {"publications"}:
         return None
     mats, exp = set(r.materials_ready), set(r.experience)
+    docs = r.doc_counts
+    pubs = max(r.publications, docs.get("publication", 0))
     if k == "gpa":
         need = float(item["value"])
         if r.gpa is None:
@@ -104,21 +106,31 @@ def _eval_researcher(item: dict, r: ResearcherProfile) -> Req | None:
         return Req(k, f"GPA ≥ {need}", "met" if ok else "missing", f"Yours: {r.gpa}", "" if ok else
                    "Below the stated minimum — confirm whether it's strict; consider programs without a floor.", True)
     label, advice, _ = SPEC[k]
-    if k in ("personal_statement", "research_statement", "recommendation_letters", "transcripts", "cv", "test_scores",
+    if k == "recommendation_letters":
+        need = int(item.get("value") or 1)
+        have_n = docs.get(k, 0)
+        ticked = k in mats
+        if ticked or have_n >= need:
+            detail = f"{have_n} uploaded" if have_n and not ticked else (f"{need} required" if item.get("value") else "")
+            return Req(k, label, "met", detail)
+        detail = f"{have_n} of {need} uploaded" if have_n else (f"{need} required" if item.get("value") else "")
+        return Req(k, label, "missing", detail, advice)
+    if k in ("personal_statement", "research_statement", "transcripts", "cv", "test_scores",
              "writing_sample", "portfolio", "proposal_draft"):
-        have = k in mats
-        detail = f"{item['value']} required" if item.get("value") else ""
+        from_docs = docs.get(k, 0) > 0
+        have = k in mats or from_docs
+        detail = "From your uploaded documents" if from_docs and k not in mats else (f"{item['value']} required" if item.get("value") else "")
         return Req(k, label, "met" if have else "missing", detail, "" if have else advice)
     if k == "publications":
         need = int(item.get("value") or 1)
-        have = r.publications >= need
-        return Req(k, label, "met" if have else "missing", f"You have {r.publications}", "" if have else advice)
+        have = pubs >= need
+        return Req(k, label, "met" if have else "missing", f"You have {pubs}", "" if have else advice)
     if k == "work_experience":
         need = float(item.get("value") or 1)
         have = r.years_experience >= need or "work_experience" in exp or "internship" in exp
         return Req(k, label, "met" if have else "missing", f"≥ {need:g} yr" if item.get("value") else "", "" if have else advice)
     if k == "research_experience":
-        have = "research_experience" in exp or r.publications > 0
+        have = "research_experience" in exp or pubs > 0
         return Req(k, label, "met" if have else "missing", "", "" if have else advice)
     if k in ("leadership", "community_service"):
         have = k in exp
@@ -135,9 +147,11 @@ def _eval_lab(item: dict, lab: LabProfile) -> Req | None:
         return None
     label, advice, _ = SPEC[k]
     if k == "publications":
-        have = lab.publications > 0
-        return Req(k, label, "met" if have else "missing", f"Lab has {lab.publications}", "" if have else advice)
-    have = k in set(lab.materials_ready)
+        n = max(lab.publications, lab.doc_counts.get("publication", 0))
+        have = n > 0
+        return Req(k, label, "met" if have else "missing", f"Lab has {n}", "" if have else advice)
+    from_docs = lab.doc_counts.get(k, 0) > 0
+    have = k in set(lab.materials_ready) or from_docs
     return Req(k, label, "met" if have else "missing", "", "" if have else advice)
 
 

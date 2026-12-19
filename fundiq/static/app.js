@@ -20,7 +20,7 @@ async function api(path, opts = {}) {
   const res = await fetch('/api' + path, {
     ...opts,
     headers: { 'Content-Type': 'application/json', ...(token ? { 'X-FundIQ-Token': token } : {}), ...(opts.headers || {}) },
-    body: opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body,
+    body: opts.body && typeof opts.body !== 'string' && !(opts.body instanceof Blob) ? JSON.stringify(opts.body) : opts.body,
   });
   if (res.status === 401) {
     const t = prompt('This FundIQ server needs an access token:');
@@ -63,7 +63,7 @@ $('#nav').addEventListener('click', (e) => {
   render();
 });
 async function loadProfiles() {
-  [state.lab, state.researchers] = await Promise.all([api('/lab'), api('/researchers')]);
+  [state.lab, state.researchers, state.docCounts] = await Promise.all([api('/lab'), api('/researchers'), api('/documents/summary')]);
 }
 async function render() {
   await loadProfiles();
@@ -282,7 +282,8 @@ function viewProfiles() {
   });
   const people = state.researchers.map((r) => h('div', { class: 'person row' },
     h('div', {}, h('b', {}, r.name || 'Unnamed'), h('div', { class: 'muted' }, [r.career_stage.replace('_', ' '), r.field_of_study, r.institution].filter(Boolean).join(' · '))),
-    h('div', {}, h('button', { class: 'ghost', onclick: () => researcherModal(r) }, 'Edit'))));
+    h('div', { class: 'row-actions' }, h('button', { class: 'ghost', onclick: () => documentsModal('r:' + r.id, r.name || 'Researcher') }, docLabel('r:' + r.id)),
+      h('button', { class: 'ghost', onclick: () => researcherModal(r) }, 'Edit'))));
 
   app.append(h('h1', {}, 'Profiles'), h('div', { class: 'muted' }, 'The more specific you are, the better the matches. Comma-separate lists.'),
     h('div', { class: 'card', style: 'margin-top:18px' }, h('h2', {}, 'Lab profile'),
@@ -293,7 +294,7 @@ function viewProfiles() {
         field('Typical award — min ($)', f.min), field('Typical award — max ($)', f.max),
         field('Lab publications', f.pubs, 'track record you can cite'), h('div', { class: 'full' }, field('Materials you already have', f.mats.el, 'so FundIQ can show what a grant would still need from you')),
         h('div', { class: 'full' }, field('Lab / PI email', f.email, 'optional — a .edu address unlocks your institution’s own funding; only the domain is used'))),
-      h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: save }, 'Save lab profile'))),
+      h('div', { class: 'bar' }, h('button', { class: 'ghost', onclick: () => documentsModal('lab', L.name || 'Lab') }, docLabel('lab')), h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: save }, 'Save lab profile'))),
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, 'Researchers'), h('button', { class: 'ghost', onclick: () => researcherModal() }, '+ Add researcher')),
       people.length ? people : h('div', { class: 'muted' }, 'No researchers yet. Add yourself to unlock fellowship and scholarship matches.')));
 }
@@ -330,6 +331,94 @@ function researcherModal(r) {
       h('div', { class: 'full' }, field('Short bio', f.bio))),
     h('div', { class: 'bar' }, r && h('button', { class: 'ghost danger', onclick: del }, 'Remove'), h('span', { class: 'spacer' }),
       h('button', { class: 'ghost', onclick: closeModal }, 'Cancel'), h('button', { class: 'primary', onclick: save }, 'Save')));
+}
+
+
+/* ---------- documents & links (statements, essays, letters, preprints) ---------- */
+const docLabel = (owner) => '📎 Documents' + (state.docCounts?.[owner] ? ` (${state.docCounts[owner]})` : '');
+const fmtSize = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n > 1024 ? Math.round(n / 1024) + ' KB' : n + ' B');
+
+async function downloadDoc(d) {
+  const token = localStorage.getItem('fundiq_token');
+  const res = await fetch(`/api/documents/${d.id}/download`, { headers: token ? { 'X-FundIQ-Token': token } : {} });
+  if (!res.ok) throw new Error('Could not download that file');
+  const url = URL.createObjectURL(await res.blob());
+  const a = h('a', { href: url, download: d.filename || d.title }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+async function documentsModal(owner, name) {
+  let changed = false;
+  const box = h('div');
+  const finish = () => { closeModal(); if (changed) render(); };
+
+  async function paint(open) {
+    const data = await api('/documents?owner=' + encodeURIComponent(owner));
+    const files = data.kinds.filter((k) => !k.link), links = data.kinds.filter((k) => k.link);
+    const kindSel = (list) => h('select', {}, list.map((k) => h('option', { value: k.key }, k.label)));
+    const after = async (msg) => { changed = true; toast(msg); await paint(open); };
+
+    const items = data.items.map((d) => h('div', { class: 'doc' },
+      h('div', { class: 'doc-main' },
+        h('div', {}, h('span', { class: 'pill soon-ish' }, d.kind_label), ' ',
+          d.url ? h('a', { href: d.url, target: '_blank', rel: 'noopener noreferrer' }, d.title) : h('b', {}, d.title)),
+        h('div', { class: 'muted small' }, d.url
+          ? [d.meta.authors, d.meta.year, d.meta.venue].filter(Boolean).join(' · ') || d.url
+          : [d.filename || 'pasted text', fmtSize(d.size), d.text_chars ? `${d.text_chars.toLocaleString()} characters read` : 'no text read'].join(' · '),
+        d.meta.note ? h('div', { class: 'warnnote' }, d.meta.note) : null)),
+      h('div', { class: 'doc-actions' },
+        d.has_file && h('button', { class: 'ghost', onclick: guard(() => downloadDoc(d)) }, 'Download'),
+        h('button', { class: 'ghost danger', onclick: guard(async () => { if (confirm('Delete “' + d.title + '”?')) { await api('/documents/' + d.id, { method: 'DELETE' }); await after('Deleted'); } }) }, 'Delete'))));
+
+    // --- add: upload a file
+    const upKind = kindSel(files), upTitle = h('input', { placeholder: 'Title (optional)' });
+    const upFile = h('input', { type: 'file', accept: data.limits.types.join(','), style: 'width:auto' });
+    const doUpload = guard(async () => {
+      const file = upFile.files[0]; if (!file) throw new Error('Choose a file first');
+      const q = new URLSearchParams({ owner, kind: upKind.value, filename: file.name, title: upTitle.value });
+      const d = await api('/documents/file?' + q, { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } });
+      await after(d.meta.note ? 'Saved — ' + d.meta.note : 'Uploaded — your fit scores now use it');
+    });
+    // --- add: paste text
+    const ptKind = kindSel(files), ptTitle = h('input', { placeholder: 'Title (optional)' }), ptText = h('textarea', { placeholder: 'Paste your statement, essay or draft here…', style: 'min-height:140px' });
+    const doPaste = guard(async () => {
+      await api('/documents/text', { method: 'POST', body: { owner, kind: ptKind.value, title: ptTitle.value, text: ptText.value } });
+      await after('Saved — your fit scores now use it');
+    });
+    // --- add: link to a preprint / journal article
+    const lkKind = kindSel(links), lkUrl = h('input', { placeholder: 'https://arxiv.org/abs/…  or  https://doi.org/10.…' }), lkTitle = h('input', { placeholder: 'Title' }),
+      lkAuth = h('input', { placeholder: 'Authors (optional)' }), lkYear = h('input', { placeholder: 'Year', style: 'max-width:90px' }), lkVenue = h('input', { placeholder: 'Journal / server (optional)' }),
+      lkAbs = h('textarea', { placeholder: 'Abstract (optional — helps matching)', style: 'min-height:90px' });
+    const fetchInfo = guard(async () => {
+      const r = await api('/documents/lookup', { method: 'POST', body: { url: lkUrl.value } });
+      if (!r.found) { toast('Couldn’t auto-fill that link — type the title instead (only arXiv and DOI links can be looked up).'); return; }
+      lkKind.value = r.kind; lkTitle.value = r.title || ''; lkAuth.value = r.authors || ''; lkYear.value = r.year || ''; lkVenue.value = r.venue || ''; lkAbs.value = r.abstract || '';
+      toast('Filled in from ' + (r.venue === 'arXiv' ? 'arXiv' : 'Crossref') + ' — check it, then add');
+    });
+    const doLink = guard(async () => {
+      await api('/documents/link', { method: 'POST', body: { owner, kind: lkKind.value, url: lkUrl.value, title: lkTitle.value, abstract: lkAbs.value, authors: lkAuth.value, year: lkYear.value, venue: lkVenue.value } });
+      await after('Link added — counted as a publication');
+    });
+
+    const panel = (id, summary, ...kids) => h('details', { class: 'addpanel', open: open === id || undefined, ontoggle: (e) => { if (e.target.open) open = id; } },
+      h('summary', {}, summary), h('div', { class: 'addbody' }, ...kids));
+
+    box.replaceChildren(
+      h('div', { class: 'privacy' }, '🔒 Stays on this computer. FundIQ reads the text here to improve your matches and the checklist; nothing is uploaded or sent anywhere. Recommendation letters are counted, never read.'),
+      data.counts_toward.length ? h('div', { class: 'toward' }, h('b', {}, 'Counts toward: '), data.counts_toward.map((c) => h('span', { class: 'pill ok-pill' }, c.count > 1 ? `${c.label} ×${c.count}` : c.label))) : h('div', { class: 'muted' }, 'Nothing added yet. Add a statement, essay, letter or a link to a paper and it will count toward your checklist and fit score.'),
+      h('div', { class: 'docs' }, items.length ? items : null),
+      panel('up', '⬆ Upload a file (PDF, DOCX, TXT, MD · up to ' + data.limits.max_mb + ' MB)', h('div', { class: 'grid2' }, field('Type', upKind), field('Title', upTitle)), upFile,
+        h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: doUpload }, 'Upload'))),
+      panel('paste', '📝 Paste text', h('div', { class: 'grid2' }, field('Type', ptKind), field('Title', ptTitle)), ptText,
+        h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: doPaste }, 'Save text'))),
+      panel('link', '🔗 Add a link to a preprint or journal article', field('Link', lkUrl), h('div', { class: 'bar', style: 'margin:8px 0' }, h('button', { class: 'ghost', onclick: fetchInfo }, 'Fetch details'), h('span', { class: 'muted small' }, 'arXiv and DOI links only')),
+        h('div', { class: 'grid2' }, field('Type', lkKind), field('Title', lkTitle), field('Authors', lkAuth), h('div', { class: 'row', style: 'gap:8px;align-items:flex-end' }, field('Year', lkYear), field('Journal / server', lkVenue))),
+        field('Abstract', lkAbs), h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: doLink }, 'Add link'))));
+  }
+
+  openModal(h('h2', {}, '📎 Documents & links — ' + name), box, h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: finish }, 'Done')));
+  $('#modal').addEventListener('close', () => { if (changed) render(); }, { once: true });
+  await paint('up');
 }
 
 /* ---------- settings ---------- */

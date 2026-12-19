@@ -39,6 +39,21 @@ CREATE TABLE IF NOT EXISTS tracker (
   note TEXT DEFAULT '',
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner TEXT NOT NULL,            -- 'lab' or 'r:<researcher id>'
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  filename TEXT DEFAULT '',
+  mime TEXT DEFAULT '',
+  size INTEGER DEFAULT 0,
+  url TEXT DEFAULT '',
+  meta TEXT DEFAULT '{}',         -- JSON: authors, year, venue, abstract, note
+  text TEXT DEFAULT '',           -- text extracted locally; used only for matching
+  content BLOB,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_doc_owner ON documents(owner);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

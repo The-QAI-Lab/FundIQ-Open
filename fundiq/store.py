@@ -6,7 +6,7 @@ import os
 import re
 import stat
 
-from . import config, db
+from . import config, db, documents
 from .schemas import LabProfile, LLMSettings, Opportunity, ResearcherProfile
 
 # ---- settings & secrets ---------------------------------------------------
@@ -95,7 +95,9 @@ def set_llm(s: LLMSettings) -> None:
 
 def get_lab() -> LabProfile:
     row = db.connect().execute("SELECT data FROM lab WHERE id=1").fetchone()
-    return LabProfile.model_validate(db.loads(row["data"])) if row else LabProfile()
+    lab = LabProfile.model_validate(db.loads(row["data"])) if row else LabProfile()
+    documents.attach_lab(lab)
+    return lab
 
 
 def save_lab(p: LabProfile) -> LabProfile:
@@ -113,6 +115,7 @@ def list_researchers() -> list[ResearcherProfile]:
     for r in db.connect().execute("SELECT id,data FROM researchers ORDER BY id"):
         p = ResearcherProfile.model_validate(db.loads(r["data"]))
         p.id = r["id"]
+        documents.attach_researcher(p, p.id)
         out.append(p)
     return out
 
@@ -123,6 +126,7 @@ def get_researcher(rid: int) -> ResearcherProfile | None:
         return None
     p = ResearcherProfile.model_validate(db.loads(r["data"]))
     p.id = r["id"]
+    documents.attach_researcher(p, p.id)
     return p
 
 
@@ -140,6 +144,7 @@ def save_researcher(p: ResearcherProfile, rid: int | None = None) -> ResearcherP
 def delete_researcher(rid: int) -> None:
     with db.tx() as c:
         c.execute("DELETE FROM researchers WHERE id=?", (rid,))
+        c.execute("DELETE FROM documents WHERE owner=?", (f"r:{rid}",))
 
 
 # ---- opportunities --------------------------------------------------------

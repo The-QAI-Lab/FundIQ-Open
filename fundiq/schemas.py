@@ -33,6 +33,9 @@ class LabProfile(BaseModel):
     eligibility_flags: list[str] = Field(
         [], description="e.g. R1, HBCU, MSI, EPSCoR, 501c3, small-business, rural"
     )
+    # Filled from uploaded documents when a profile is loaded. Never stored in the profile and never returned by the API.
+    doc_text: str = Field("", exclude=True)
+    doc_counts: dict[str, int] = Field(default_factory=dict, exclude=True)
 
 
 class ResearcherProfile(BaseModel):
@@ -59,6 +62,10 @@ class ResearcherProfile(BaseModel):
         [], description="Application materials you already have: cv, personal_statement, research_statement, "
                         "recommendation_letters, transcripts, writing_sample, portfolio, proposal_draft, test_scores")
     email: str = Field("", description="Optional. Only the domain (e.g. unc.edu) is ever used, to find your school's own funding.")
+    # Filled from uploaded documents when a profile is loaded. Never stored in the profile and never returned by the API.
+    doc_text: str = Field("", exclude=True)
+    pub_text: str = Field("", exclude=True)
+    doc_counts: dict[str, int] = Field(default_factory=dict, exclude=True)
 
 
 class Opportunity(BaseModel):
@@ -108,3 +115,25 @@ class ChatIn(BaseModel):
     message: str
     profile: str = "lab"  # "lab" | "r:<id>"
     opportunity_id: int | None = None
+
+
+class DocTextIn(BaseModel):
+    owner: str
+    kind: str
+    title: str = ""
+    text: str
+
+
+class DocLinkIn(BaseModel):
+    owner: str
+    kind: str = "preprint"
+    url: str
+    title: str = ""
+    abstract: str = ""
+    authors: str = ""
+    year: str = ""
+    venue: str = ""
+
+
+class LookupIn(BaseModel):
+    url: str

@@ -30,6 +30,17 @@ Open any card's checklist to see each requirement as ✓ met, ✗ missing or ? u
 
 Whether you meet them comes from your profile: GPA, publications, years of experience, experience tags and the **materials you already have**. Fill those in under **Profiles** (researcher or lab) and the checklist updates. Extraction is heuristic and can miss or misread items — the checklist is a planning aid, not the funder's rules.
 
+## Documents and links
+
+Uploaded statements, essays, CV text and publication titles/abstracts are blended into your profile at **40 %** of its length
+(`DOC_WEIGHT` in `matching.py`), so your stated interests still lead and a long essay can't drown them out. Terms that only your
+documents contributed are shown as *"Your documents also point to…"* (everyday filler words are never shown).
+
+For the checklist, an uploaded document counts as having that material; letters are counted against the number required;
+preprint and journal links count toward *publications* (the larger of your typed number and your links). Recommendation letters,
+transcripts and test scores are counted but their text is never used for matching. At lab level, only members' **publication**
+titles and abstracts are used, never their personal statements or CVs.
+
 ## Prep plan
 
 Press **📅 Prep plan** on any card to turn the missing items into a dated checklist that counts back from the deadline.

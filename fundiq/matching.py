@@ -75,10 +75,41 @@ def lab_text(lab: LabProfile, members: list[ResearcherProfile]) -> str:
     return " ".join(parts)
 
 
+DOC_WEIGHT = 0.4  # uploaded documents add evidence, but your stated interests still lead
+# Everyday words that appear in nearly every essay: they still count toward the score, but are never shown as "reasons".
+_FILLER = {"phd", "apply", "appli", "research", "student", "work", "project", "program", "build", "help", "want", "become", "lab",
+           "field", "real", "world", "goal", "year", "continu", "doctor", "doctoral", "graduat", "undergradu", "scholar",
+           "fellowship", "support", "opportun", "experi", "skill", "mentor", "small", "make", "feedback", "outsid"}
+
+
+def _norm_len(v: dict[str, float]) -> float:
+    return math.sqrt(sum(x * x for x in v.values())) or 1.0
+
+
+def _blend(pvec: dict[str, float], dvec: dict[str, float]) -> tuple[dict[str, float], list[str]]:
+    """Add document terms to a profile vector at a fixed share of its length. Returns (vector, terms only the docs brought)."""
+    if not dvec:
+        return pvec, []
+    scale = DOC_WEIGHT * _norm_len(pvec) / _norm_len(dvec)
+    out = dict(pvec)
+    for t, w in dvec.items():
+        out[t] = out.get(t, 0.0) + w * scale
+    return out, [t for t in dvec if t not in pvec and t not in _FILLER and len(t) > 3]
+
+
 def researcher_text(r: ResearcherProfile) -> str:
     return " ".join(
         [r.bio, r.field_of_study, r.field_of_study, r.degree_goal] + r.research_interests * 3 + r.keywords * 2
     )
+
+
+def researcher_doc_text(r: ResearcherProfile) -> str:
+    return (r.doc_text + " " + r.pub_text).strip()
+
+
+def lab_doc_text(lab: LabProfile, members: list[ResearcherProfile]) -> str:
+    # members' publications describe the lab's work; their personal statements and CVs stay out of lab-level matching
+    return (lab.doc_text + " " + " ".join(m.pub_text for m in members)).strip()
 
 
 @dataclass
@@ -114,6 +145,11 @@ def match_researcher(
 ) -> list[Match]:
     today = today or date.today()
     pvec = corpus.vec(tokenize(researcher_text(r)))
+    doc_terms: set[str] = set()
+    dtext = researcher_doc_text(r)
+    if dtext:
+        pvec, brought = _blend(pvec, corpus.vec(tokenize(dtext)))
+        doc_terms = set(brought)
     my_school = school_domain(r.email)
     out: list[Match] = []
     for o in opps:
@@ -129,6 +165,9 @@ def match_researcher(
         terms = _overlap_terms(pvec, ovec)
         if terms and topical > 6:
             m.reasons.append("Topic overlap: " + ", ".join(terms))
+            from_docs = [t for t in terms if t in doc_terms]
+            if from_docs:
+                m.reasons.append("Your documents also point to: " + ", ".join(from_docs[:3]))
 
         elig = 15.0  # neutral until evidence either way
         if o.career_stages and "any" not in o.career_stages:
@@ -179,6 +218,11 @@ def match_lab(
 ) -> list[Match]:
     today = today or date.today()
     pvec = corpus.vec(tokenize(lab_text(lab, members)))
+    doc_terms: set[str] = set()
+    dtext = lab_doc_text(lab, members)
+    if dtext:
+        pvec, brought = _blend(pvec, corpus.vec(tokenize(dtext)))
+        doc_terms = set(brought)
     domains = {d for d in [school_domain(lab.contact_email), *(school_domain(m.email) for m in members)] if d}
     out: list[Match] = []
     for o in opps:
@@ -194,6 +238,9 @@ def match_lab(
         terms = _overlap_terms(pvec, ovec)
         if terms and topical > 6:
             m.reasons.append("Topic overlap: " + ", ".join(terms))
+            from_docs = [t for t in terms if t in doc_terms]
+            if from_docs:
+                m.reasons.append("Your documents also point to: " + ", ".join(from_docs[:3]))
         elig = 15.0
         flags = {_norm(f) for f in lab.eligibility_flags}
         text = _norm(o.eligibility + " " + o.description[:2000])

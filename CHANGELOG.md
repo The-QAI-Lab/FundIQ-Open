@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — Documents & links
+- New **📎 Documents** on the lab and every researcher: upload PDF/DOCX/TXT/MD or paste personal statements, essays, research statements, CVs, writing samples, transcripts and recommendation letters; add links to preprints and journal articles (arXiv / DOI "Fetch details")
+- Documents count in "what you're missing" (letters are counted, e.g. "2 of 3 uploaded"), links count as publications, and statement/CV/publication text is blended into the fit score at a low weight; reasons show "Your documents also point to…"
+- Recommendation-letter text is never read for matching; lab-level matching uses members' publications only
+- Everything is stored locally; PDF text via `pypdf` (new dependency). Demo data includes sample documents
+- 12 new tests
+
 ## 0.5.5
 - Mobile: fixed the header overflowing on phones (the page was 554 px wide on every phone, cutting off the Thoth button). Phone layout now stacks the logo and buttons over full-width tabs; the profile dropdown shrinks to fit; dialogs, the Thoth drawer and toasts fit small screens. Verified at 320, 375, 390, 430 and 768 px on every page
 

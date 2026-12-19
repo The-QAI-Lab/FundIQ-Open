@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from . import db, store
+from . import db, documents, store
 from .schemas import LabProfile, Opportunity, ResearcherProfile
 
 DEMO_LAB = "Demo Lab — Movement Intelligence"
@@ -64,6 +64,26 @@ def _opps() -> list[Opportunity]:
     ]
 
 
+def _demo_documents(marcus: int) -> None:
+    """A few fictional documents so the Documents & links feature has something to show. Removed with the demo."""
+    o = f"r:{marcus}"
+    documents.add_text(o, "personal_statement", "[Demo] Personal statement",
+                       "[Demo — fictional] I became interested in human movement as a collegiate sprinter, where small changes in "
+                       "technique decided races. In my PhD I build wearable inertial sensors and machine learning models that estimate "
+                       "joint loading outside the lab, so athletes and patients can get feedback in the field. I want to make "
+                       "biomechanics measurement affordable and accessible, and I mentor first-year students in signal processing.")
+    for i, who in enumerate(("Prof. Alvarez", "Dr. Okafor"), 1):
+        documents.add_text(o, "recommendation_letter", f"[Demo] Letter {i} — {who}",
+                           f"[Demo — fictional] I am pleased to recommend Marcus for this fellowship. {who} has supervised his work "
+                           "on wearable sensing and found him creative, rigorous and an excellent collaborator.")
+    documents.add_link(o, "preprint", "https://example.org/demo/preprint-imu", "[Demo] Estimating joint loading from wearable IMUs",
+                       abstract="We present a machine learning method that estimates knee joint loading in sprinting from "
+                                "wearable inertial sensors, validated against force plates.", authors="Marcus, Alvarez", year="2026",
+                       venue="Demo Preprint Server")
+    documents.add_link("lab", "preprint", "https://example.org/demo/lab-preprint", "[Demo] Quantum-inspired sensing for human performance",
+                       abstract="A perspective on quantum-inspired sensing for wearable biomechanics.", authors="Demo Lab", year="2026")
+
+
 def load() -> dict:
     """Create the demo lab, researchers and opportunities. Safe to run twice."""
     remove()
@@ -90,6 +110,7 @@ def load() -> dict:
                           years_experience=6, experience=["research_experience", "leadership"], materials_ready=["cv", "research_statement"]),
     ]
     ids = [store.save_researcher(p).id for p in people]
+    _demo_documents(ids[1])
     opp_ids = [store.upsert_opportunity(o)[0] for o in _opps()]
     store.set_setting("demo", db.dumps({"researchers": ids, "opportunities": opp_ids}))
     return {"researchers": len(ids), "opportunities": len(opp_ids)}
@@ -105,6 +126,7 @@ def remove() -> dict:
     for oid in d.get("opportunities", []):
         store.delete_opportunity(oid)
     if store.get_lab().name == DEMO_LAB:
+        documents.delete_owner("lab")
         store.save_lab(LabProfile())
     store.del_setting("demo")
     return {"removed": len(d.get("researchers", [])) + len(d.get("opportunities", []))}

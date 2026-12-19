@@ -7,17 +7,29 @@ import io
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import ASSISTANT_NAME, __version__, config, llm, scheduler, store, thoth
+from . import ASSISTANT_NAME, __version__, config, documents, llm, scheduler, store, thoth
 from . import demo as demo_mod
 from .matching import Corpus, Match, match_lab, match_researcher, opportunity_text, tokenize
 from .prep import MATERIAL_KEYS, build_plan, to_ics
 from .readiness import analyze
-from .schemas import ApiKeyIn, ChatIn, LabProfile, LLMSettings, Opportunity, ResearcherProfile, TrackUpdate
+from .schemas import (
+    ApiKeyIn,
+    ChatIn,
+    DocLinkIn,
+    DocTextIn,
+    LabProfile,
+    LLMSettings,
+    LookupIn,
+    Opportunity,
+    ResearcherProfile,
+    TrackUpdate,
+)
 from .sources import edu as edu_mod
 from .sources import reporter
 from .sources import sync as sync_mod
@@ -107,6 +119,72 @@ def edit_researcher(rid: int, p: ResearcherProfile):
 @app.delete("/api/researchers/{rid}")
 def remove_researcher(rid: int):
     store.delete_researcher(rid)
+    return {"ok": True}
+
+
+# ---- documents: statements, essays, letters, preprint / journal links -------
+
+def _doc(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except documents.DocError as e:
+        raise HTTPException(e.status, str(e)) from e
+
+
+@app.get("/api/documents")
+def list_documents(owner: str = "lab"):
+    items = _doc(documents.list_docs, owner)
+    return {"items": items, "kinds": documents.kind_list(owner), "counts_toward": documents.usage(owner),
+            "limits": {"max_mb": documents.MAX_BYTES // (1024 * 1024), "types": sorted(documents.ALLOWED_EXT)}}
+
+
+@app.get("/api/documents/summary")
+def documents_summary():
+    return documents.counts_by_owner()
+
+
+@app.post("/api/documents/file")
+async def upload_document(request: Request, owner: str, kind: str, filename: str, title: str = ""):
+    """Raw-body upload (the browser sends the file as the request body; no multipart dependency needed)."""
+    limit = documents.MAX_BYTES
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        raise HTTPException(413, f"File is larger than {limit // (1024 * 1024)} MB.")
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf += chunk
+        if len(buf) > limit:
+            raise HTTPException(413, f"File is larger than {limit // (1024 * 1024)} MB.")
+    return _doc(documents.add_file, owner, kind, title, filename, bytes(buf))
+
+
+@app.post("/api/documents/text")
+def add_document_text(d: DocTextIn):
+    return _doc(documents.add_text, d.owner, d.kind, d.title, d.text)
+
+
+@app.post("/api/documents/link")
+def add_document_link(d: DocLinkIn):
+    return _doc(documents.add_link, d.owner, d.kind, d.url, d.title, d.abstract, d.authors, d.year, d.venue)
+
+
+@app.post("/api/documents/lookup")
+def lookup_document(d: LookupIn):
+    """Fill in title/abstract for an arXiv or DOI link. Contacts only arxiv.org / crossref.org with the id you typed."""
+    return {"found": bool(info := _doc(documents.lookup, d.url)), **(info or {})}
+
+
+@app.get("/api/documents/{did}/download")
+def download_document(did: int):
+    name, mime, data = _doc(documents.get_file, did)
+    return Response(data, media_type=mime, headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}",
+        "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
+
+
+@app.delete("/api/documents/{did}")
+def delete_document(did: int):
+    documents.delete_doc(did)
     return {"ok": True}
 
 

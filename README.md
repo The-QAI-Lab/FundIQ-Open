@@ -30,8 +30,8 @@
 3. [Run it locally, step by step](#run-it-locally-step-by-step) — macOS, Windows, Linux
 4. [Your first ten minutes](#your-first-ten-minutes)
 5. [Connect Thoth to your own LLM](#connect-thoth-to-your-own-llm)
-6. [Strengthen discovery with API keys](#strengthen-discovery-with-api-keys)
-7. [Find funding from your school (.edu)](#find-funding-from-your-school-edu)
+6. [Add your statements, letters and papers](#add-your-statements-letters-and-papers)
+7. [Strengthen discovery with API keys](#strengthen-discovery-with-api-keys) · [Find funding from your school (.edu)](#find-funding-from-your-school-edu)
 8. [Run it for a whole lab (shared server)](#run-it-for-a-whole-lab-shared-server)
 9. [Settings, data, backups and updates](#settings-data-backups-and-updates)
 10. [Command reference](#command-reference) · [Troubleshooting](#troubleshooting)
@@ -46,7 +46,7 @@ Funding discovery is a tax on researchers: dozens of portals, unclear eligibilit
 
 | Step | What happens |
 |---|---|
-| **1 · Describe** | Build a **lab profile** (mission, research areas, methods, preferred funders, award size) and a **profile for each researcher** (career stage, field, citizenship, GPA, experience, the application materials you already have). |
+| **1 · Describe** | Build a **lab profile** (mission, research areas, methods, preferred funders, award size) and a **profile for each researcher** (career stage, field, citizenship, GPA, experience, the application materials you already have). **Upload** personal statements, essays, CVs and recommendation letters, or **link your preprints and journal articles**. They count toward your checklist and sharpen your fit score. |
 | **2 · Discover** | One click pulls **live federal grants** (Grants.gov), merges a **curated catalog** of 33 long-running fellowships and scholarships, and — with a school email — finds **your own school's** funding pages. Add anything else by link, paste, CSV or JSON. |
 | **3 · Decide** | Every opportunity gets a **fit score**, a **readiness %**, and a plain verdict: ✅ apply · 👍 worth preparing · 🎯 long shot · ⛔ likely ineligible. Open the card to see **what you're missing** (GPA, essay, letters, papers, registrations…) and how to close each gap. |
 | **4 · Prepare** | **📅 Prep plan** counts back from the deadline with realistic lead times, tells you whether the deadline is feasible, offers outlines for essays and plans, and exports to your calendar. |
@@ -173,7 +173,7 @@ Running on a server instead? See [Run it for a whole lab](#run-it-for-a-whole-la
 1. **Look around with demo data** (`./run.sh --demo`, or press *Or try it with demo data* on the empty screen). Switch **Matching for** between the lab and each demo researcher, open a card's **What you're missing**, and press **📅 Prep plan**.
 2. **Remove the demo** — *Settings → Demo data → Remove*.
 3. **Build your lab profile** — *Profiles → Lab profile*: name, mission, research areas, keywords, preferred funders, typical award size. Tick the **materials you already have** (budget, preliminary data, SAM.gov registration…).
-4. **Add researchers** — *Profiles → + Add researcher*: career stage, field, citizenship, GPA, publications, experience, and the materials you have (CV, transcripts, statements…). Add a **school email** (`you@school.edu`) to unlock your school's own funding.
+4. **Add researchers** — *Profiles → + Add researcher*: career stage, field, citizenship, GPA, publications, experience, and the materials you have (CV, transcripts, statements…). Add a **school email** (`you@school.edu`) to unlock your school's own funding. Then press **📎 Documents** to [add your statements, letters and papers](#add-your-statements-letters-and-papers).
 5. **Find funding** — *Matches → ↻ Find new funding*. FundIQ queries Grants.gov with your research terms, loads the catalog, and checks your school's site.
 6. **Decide** — read the verdicts. Open **What you're missing** to see exactly what each opportunity still needs from you.
 7. **Prepare** — press **📅 Prep plan** on the ones you'll pursue. Use **✓ I have this** as you finish items; checklists and verdicts update everywhere.
@@ -201,6 +201,24 @@ ollama serve                # leave it running
 ```
 
 Then in FundIQ: *Provider* **Ollama** → *Model* `llama3.2` → **Save & test**. The webhook contract and troubleshooting: [docs/THOTH.md](./docs/THOTH.md).
+
+---
+
+## Add your statements, letters and papers
+
+Press **📎 Documents** next to the lab or any researcher on the **Profiles** page.
+
+| You can add | How | What it does |
+|---|---|---|
+| **Personal statement, essay, research statement, CV, writing sample, proposal draft** | Upload a PDF, DOCX, TXT or MD file (up to 10 MB) or paste the text | Counts as "you have it" in **What you're missing**, and its text adds evidence to your **fit score** |
+| **Recommendation letters** | Upload or paste each one | Counted ("2 of 3 uploaded") but **never read** for matching: they're about you, and usually confidential |
+| **Transcripts, test scores** | Upload | Counted for the checklist; the text isn't used for matching |
+| **Preprints and journal articles** | Paste a link, then **Fetch details** (arXiv and DOI links only) or type the title and abstract | Counts toward *publications*, and the title and abstract feed your fit score |
+| **Lab documents** | Budget, data management plan, preliminary data, letters of support, a lab preprint… | Fill the lab's checklist the same way |
+
+Your match cards then say things like *"Your documents also point to: kinematics, wearable"*, and a requirement you have covered shows **From your uploaded documents**.
+
+**Your files never leave your machine.** Text is extracted locally and stored in your own SQLite file (so your backups include them). FundIQ sends nothing anywhere, except one optional lookup to arXiv or Crossref for the link you type when you press **Fetch details**. Thoth never sees your documents unless you paste text into the chat yourself. Files are served back only as downloads, and uploads are limited to PDF, DOCX, TXT and MD.
 
 ---
 
@@ -323,7 +341,7 @@ flowchart LR
 
 ## Privacy and security
 
-- Everything lives in one local SQLite file. No telemetry, no accounts, no hidden network calls.
+- Everything lives in one local SQLite file, including any documents you upload. No telemetry, no accounts, no hidden network calls.
 - The only outbound traffic: searches to sources you sync (Grants.gov, NIH RePORTER, your school's site) and requests to the LLM **you** configure.
 - Your school email is never sent anywhere — only its domain is used.
 - Listens on localhost by default; network binding requires an access token.
@@ -345,6 +363,7 @@ fundiq/
   thoth.py          assistant prompts and outlines
   llm.py            bring-your-own-LLM transport
   store.py          profiles, library, tracker, settings, key vault
+  documents.py      uploads, local text extraction, preprint links
   demo.py           fictional demo data
   scheduler.py      weekly school refresh
   sources/          grants_gov · reporter · edu · catalog · sync   ← add connectors here

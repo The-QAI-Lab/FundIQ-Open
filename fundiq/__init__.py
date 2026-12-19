@@ -1,4 +1,4 @@
 """FundIQ — profile-driven funding discovery. Licensed under QAI-NC-26 (see LICENSE)."""
 
-__version__ = "0.5.5"
+__version__ = "0.6.0"
 ASSISTANT_NAME = "Thoth"
