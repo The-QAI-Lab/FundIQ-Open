@@ -1,0 +1,95 @@
+"""Data models shared by the API, the matcher and the importers."""
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Kind = Literal["grant", "fellowship", "scholarship", "prize", "other"]
+CareerStage = Literal["undergraduate", "masters", "phd", "postdoc", "early_faculty", "faculty", "staff", "any"]
+TrackStatus = Literal["saved", "preparing", "submitted", "awarded", "declined", "passed"]
+
+CAREER_STAGES = ["undergraduate", "masters", "phd", "postdoc", "early_faculty", "faculty", "staff"]
+
+
+class LabProfile(BaseModel):
+    name: str = ""
+    institution: str = ""
+    org_type: str = "university"  # university | nonprofit | company | government | independent
+    country: str = "US"
+    state: str = ""
+    mission: str = Field("", description="Free-text description of what the lab does.")
+    research_areas: list[str] = []
+    keywords: list[str] = []
+    methods: list[str] = []
+    preferred_funders: list[str] = []
+    min_amount: float | None = None
+    max_amount: float | None = None
+    eligibility_flags: list[str] = Field(
+        [], description="e.g. R1, HBCU, MSI, EPSCoR, 501c3, small-business, rural"
+    )
+
+
+class ResearcherProfile(BaseModel):
+    id: int | None = None
+    name: str = ""
+    career_stage: CareerStage = "phd"
+    field_of_study: str = ""
+    degree_goal: str = ""
+    institution: str = ""
+    country: str = "US"
+    citizenship: list[str] = Field([], description="ISO-ish codes or names, e.g. US")
+    research_interests: list[str] = []
+    keywords: list[str] = []
+    bio: str = ""
+    self_identified: list[str] = Field(
+        [], description="Optional. e.g. first-generation, veteran, women-in-STEM. Used only to surface programs you may qualify for."
+    )
+    gpa: float | None = None
+
+
+class Opportunity(BaseModel):
+    id: int | None = None
+    uid: str = ""
+    kind: Kind = "grant"
+    title: str
+    funder: str = ""
+    summary: str = ""
+    description: str = ""
+    eligibility: str = ""
+    fields: list[str] = []
+    career_stages: list[CareerStage] = []
+    citizenship: list[str] = []
+    country_scope: list[str] = []
+    amount_min: float | None = None
+    amount_max: float | None = None
+    currency: str = "USD"
+    deadline: str | None = None  # ISO date
+    deadline_note: str = ""
+    url: str = ""
+    source: str = "manual"
+    verify: bool = False
+
+
+class TrackUpdate(BaseModel):
+    status: TrackStatus = "saved"
+    note: str = ""
+
+
+class LLMSettings(BaseModel):
+    provider: Literal["none", "ollama", "openai_compatible", "agent_webhook"] = "none"
+    base_url: str = "http://127.0.0.1:11434"
+    model: str = "llama3.2"
+    api_key: str = ""
+    timeout_s: float = 120.0
+
+
+class ApiKeyIn(BaseModel):
+    name: str
+    value: str
+
+
+class ChatIn(BaseModel):
+    message: str
+    profile: str = "lab"  # "lab" | "r:<id>"
+    opportunity_id: int | None = None

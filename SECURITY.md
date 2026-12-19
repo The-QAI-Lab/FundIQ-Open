@@ -1,0 +1,15 @@
+# Security
+
+## Reporting
+Please report vulnerabilities **privately** via GitHub's "Report a vulnerability" (Security tab), not in public issues. We aim to acknowledge within 7 days.
+
+## Threat model & defaults
+- Binds to `127.0.0.1` by default. `fundiq serve --host <non-local>` **refuses to start** without `FUNDIQ_ACCESS_TOKEN`.
+- Put TLS (Caddy, nginx, Tailscale, etc.) in front before exposing it. The token is a shared secret, not a user-account system.
+- API keys and LLM tokens are stored in the local SQLite file with owner-only permissions (`0600`), are never returned by the API (only a masked tail), and environment variables override stored values. This is **not encryption at rest** — use full-disk encryption and don't share the database file.
+- All server/web-derived text is rendered with `textContent`; the UI has no `innerHTML` on data.
+- Thoth is read-only and treats funder text as untrusted data (prompt-injection hardening), but a connected LLM can still produce wrong or manipulated text — verify before acting.
+- Outbound requests go only to sources you sync and the LLM address you configure. Treat the LLM address as trusted: a malicious value could make the server call internal URLs (SSRF), so don't expose the settings API to untrusted users.
+
+## Supported versions
+Latest `main` and latest tagged release.

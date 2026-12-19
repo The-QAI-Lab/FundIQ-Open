@@ -1,0 +1,163 @@
+QAI-NC-26
+QAI Lab Non-Commercial, No-AI-Extraction License, Version 1.0 (2026)
+
+Copyright (c) 2026 QAI Lab. All rights reserved except as granted below.
+
+Short version (the legal text below controls):
+  * Researchers, labs, students, universities and non-profits: use it, change it, share it, for free.
+  * Nobody may sell it, charge for it, or build a paid product or service on it.
+  * Nobody may use it, its source, or its outputs to train, tune, distill or clone AI models, or ask an AI
+    to reverse-engineer or reimplement it.
+
+This is a source-available license. It is NOT an Open Source Initiative (OSI) approved license, and the
+Software is not "open source" under the Open Source Definition, because it restricts commercial use and
+certain fields of endeavor. Please describe it as "source-available" or "free for research use".
+
+------------------------------------------------------------------------------------------------------------
+1. DEFINITIONS
+------------------------------------------------------------------------------------------------------------
+"Software"      The FundIQ software, source code, documentation, data files (including the bundled
+                catalog), user-interface assets, and any version or portion of them distributed by QAI Lab
+                under this License.
+"Licensor"      QAI Lab.
+"You"           The individual or entity exercising rights under this License. If You act for an
+                organization, You confirm You have authority to bind it.
+"Non-Commercial Purpose"
+                Use that is not primarily intended for, or directed toward, commercial advantage or
+                monetary compensation, namely:
+                  (a) personal study, education, teaching and academic or scientific research;
+                  (b) the internal operations of a university, college, school, public research
+                      institution, government laboratory, or registered charitable/non-profit
+                      organization, including using the Software to find, evaluate and prepare
+                      applications for funding for that organization's or its members' own work;
+                  (c) an individual using the Software to find funding (grants, fellowships,
+                      scholarships) for their own studies or research.
+                Obtaining a grant, fellowship, scholarship or salary through such use is NOT commercial.
+"Commercial Use"
+                Any use that is not a Non-Commercial Purpose, including use by or for a for-profit
+                company's business, and any activity described in Section 4.
+"AI System"     Any machine-learning model, large language model, code-generation model, agent, or
+                automated system that learns from, is conditioned on, or generates content from data.
+"Derivative"    A modification of, or work based on, the Software.
+
+------------------------------------------------------------------------------------------------------------
+2. GRANT OF RIGHTS
+------------------------------------------------------------------------------------------------------------
+Subject to Your compliance with this License, the Licensor grants You a worldwide, royalty-free,
+non-exclusive, non-transferable, revocable license, for Non-Commercial Purposes only, to:
+  (a) run and use the Software;
+  (b) copy, study and modify the Software;
+  (c) distribute unmodified or modified copies of the Software to others, free of charge, provided the
+      recipient receives this License and You comply with Section 6.
+
+------------------------------------------------------------------------------------------------------------
+3. WHAT YOU MAY DO (clarifications)
+------------------------------------------------------------------------------------------------------------
+  (a) Run FundIQ in a lab, department or institution, including on shared institutional servers.
+  (b) Connect FundIQ ("Thoth") to a language model or agent You run or are licensed to use, and send it
+      profile and opportunity data at run time. This is the intended operation of the Software and is
+      permitted. Your use of that model remains subject to the model provider's own terms.
+  (c) Add Your own data sources, connectors and API keys.
+  (d) Publish papers, theses or reports about Your use of the Software, with attribution (Section 6).
+  (e) Recover genuine out-of-pocket hosting costs inside Your own institution without profit or margin.
+
+------------------------------------------------------------------------------------------------------------
+4. COMMERCIAL RESTRICTIONS
+------------------------------------------------------------------------------------------------------------
+Without a separate written commercial license from the Licensor, You may NOT:
+  (a) sell, resell, rent, lease, sublicense, or charge any fee for the Software or any Derivative;
+  (b) offer the Software or a Derivative as a hosted, managed, "as-a-service" or subscription product, or
+      charge for access to it or to any feature of it (including paywalling, tiering, or usage fees);
+  (c) bundle or embed the Software or a Derivative in a product, service or offering that is sold or
+      monetized, including consulting deliverables that ship the Software to a client;
+  (d) use the Software in the business operations of a for-profit entity;
+  (e) use the Software or its outputs to provide a paid grant-writing, funding-discovery, or lead-generation
+      service to third parties;
+  (f) monetize the Software indirectly, for example through advertising, data brokerage, affiliate or
+      referral fees, or paid placement of opportunities.
+
+------------------------------------------------------------------------------------------------------------
+5. NO AI TRAINING, EXTRACTION OR AI-ASSISTED REVERSE ENGINEERING
+------------------------------------------------------------------------------------------------------------
+You may NOT, and may not permit others to:
+  (a) use the Software, its source code, documentation, user interface, prompts, bundled data, or its
+      outputs, in whole or in part, to train, pre-train, fine-tune, distill, evaluate-for-training, align,
+      or otherwise improve any AI System, or to build, enrich or augment any dataset for that purpose;
+  (b) submit the Software's source code, prompts, schema, or documentation to an AI System for the purpose
+      of reverse engineering, cloning, reimplementing, "clean-room" re-creating, translating into another
+      language or framework, or otherwise producing a functionally equivalent or competing work;
+  (c) use an AI System to generate, from the Software, a work that substitutes for the Software or that
+      would not be permitted if made by hand under this License;
+  (d) scrape, crawl or bulk-download the Software, its repository, documentation or any hosted instance for
+      any purpose in (a)-(c), or ignore machine-readable opt-out signals (robots.txt, ai.txt, X-Robots-Tag,
+      and similar) that the Software or its repository publishes.
+Permitted AI use: You may use an AI coding assistant to help You understand, debug, or modify the
+Software for Your own Non-Commercial Purpose, but only where (i) the provider is contractually or by
+settings barred from retaining Your inputs/outputs for training, and (ii) the result is not a work
+prohibited by (b) or (c). Running the Software's own Thoth feature against Your chosen model (Section 3(b))
+is always permitted.
+Nothing here restricts the Licensor, and nothing restricts the use of an AI System to read a Licensee's
+OWN profile or opportunity data inside the Software.
+
+------------------------------------------------------------------------------------------------------------
+6. CONDITIONS: ATTRIBUTION AND NOTICES
+------------------------------------------------------------------------------------------------------------
+  (a) Keep this LICENSE and the NOTICE file with every copy or Derivative You distribute.
+  (b) Retain copyright and license notices, and the "Powered by FundIQ" attribution in the About section
+      of the user interface.
+  (c) Mark modified files as changed and do not imply the Licensor endorses Your Derivative.
+  (d) Derivatives must be distributed under this same License (no relicensing or sublicensing).
+  (e) The names "FundIQ", "QAI Lab", "QAI-NC-26" and the assistant name "Thoth" as used in this Software
+      are identifiers of the Licensor and its project. This License grants no trademark rights beyond
+      accurately naming the original project. Other QAI Lab products, names and branding are not licensed.
+
+------------------------------------------------------------------------------------------------------------
+7. CONTRIBUTIONS
+------------------------------------------------------------------------------------------------------------
+If You submit a contribution (pull request, patch, issue text, data) to the Licensor's repository, You
+(a) keep Your copyright; (b) represent that You have the right to submit it; and (c) grant the Licensor a
+perpetual, worldwide, irrevocable, royalty-free, sublicensable license to use, modify, distribute and
+relicense Your contribution, including in the Licensor's own commercial or private editions. Submitting a
+contribution does not grant You any commercial rights in the Software.
+
+------------------------------------------------------------------------------------------------------------
+8. THIRD-PARTY COMPONENTS AND DATA
+------------------------------------------------------------------------------------------------------------
+Third-party libraries (for example FastAPI, Uvicorn, HTTPX, Pydantic) remain under their own licenses, which
+are not changed by this License. Funding opportunity records belong to their respective funders and
+sources; You are responsible for complying with the terms of any source or API You connect, and for
+confirming every deadline, amount and eligibility rule on the funder's official page. The bundled catalog is
+an unofficial convenience index.
+
+------------------------------------------------------------------------------------------------------------
+9. TERMINATION
+------------------------------------------------------------------------------------------------------------
+This License ends automatically if You breach it. If the breach is Your first and You cure it within 30
+days of notice or of discovering it, Your rights are reinstated. Otherwise rights are not reinstated without
+the Licensor's written permission. On termination You must stop using and delete the Software. Sections 4,
+5, 8, 9, 10 and 11 survive termination.
+
+------------------------------------------------------------------------------------------------------------
+10. NO WARRANTY; LIMITATION OF LIABILITY
+------------------------------------------------------------------------------------------------------------
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY OF FUNDING INFORMATION, AND NON-INFRINGEMENT.
+MATCH SCORES, ASSISTANT (THOTH) OUTPUTS, AND CATALOG ENTRIES ARE AIDS TO JUDGMENT, NOT PROFESSIONAL,
+LEGAL OR FINANCIAL ADVICE, AND CAN BE INCOMPLETE OR WRONG. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE
+LICENSOR AND CONTRIBUTORS ARE NOT LIABLE FOR ANY CLAIM, DAMAGES OR LOSS (INCLUDING MISSED DEADLINES,
+INELIGIBLE APPLICATIONS OR LOST FUNDING) ARISING FROM THE SOFTWARE OR ITS USE.
+
+------------------------------------------------------------------------------------------------------------
+11. GENERAL
+------------------------------------------------------------------------------------------------------------
+  (a) Commercial licenses: to use the Software for Commercial Use, contact the Licensor through the
+      "Commercial licensing" issue template in the official repository.
+  (b) If any provision is unenforceable, the remainder stays in effect and the provision is enforced to the
+      maximum extent permitted.
+  (c) This License is the entire agreement about the Software between You and the Licensor and may be
+      updated by the Licensor for future versions; a version You already received remains under the
+      version it was received with.
+  (d) Reserved rights: all rights not expressly granted are reserved by the Licensor.
+
+QAI-NC-26 v1.0 - the identifier "QAI-NC-26" may be used in SPDX-style notices as:
+  SPDX-License-Identifier: LicenseRef-QAI-NC-26

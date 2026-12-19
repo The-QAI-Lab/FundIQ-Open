@@ -1,0 +1,4 @@
+User-Agent: *
+Disallow: /
+# FundIQ is licensed under QAI-NC-26. Use of this software, its outputs, or its source to train, fine-tune,
+# distill, or reverse-engineer AI models is prohibited. See LICENSE section 5.

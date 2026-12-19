@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, noai, noimageai">
+  <title>FundIQ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">F</span><b>FundIQ</b></div>
+    <nav id="nav">
+      <button data-view="matches" class="active">Matches</button>
+      <button data-view="profiles">Profiles</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+    <button id="thothBtn" class="thoth-btn" title="Ask Thoth">𓅞 Thoth</button>
+  </header>
+
+  <main id="app"></main>
+
+  <aside id="thoth" class="drawer" hidden>
+    <div class="drawer-head"><b>𓅞 Thoth</b><span id="thothMode" class="muted"></span><button id="thothClose" class="icon">✕</button></div>
+    <div id="thothLog" class="log"></div>
+    <form id="thothForm"><input id="thothInput" placeholder="Ask about funding, eligibility, or a draft plan…" autocomplete="off"><button class="primary">Send</button></form>
+  </aside>
+
+  <dialog id="modal"></dialog>
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

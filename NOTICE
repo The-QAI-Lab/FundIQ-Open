@@ -1,0 +1,10 @@
+FundIQ — Copyright (c) 2026 QAI Lab
+Licensed under QAI-NC-26 (see LICENSE). SPDX-License-Identifier: LicenseRef-QAI-NC-26
+
+Powered by FundIQ. Assistant: Thoth.
+
+Third-party software used at run time (each under its own license):
+  FastAPI (MIT) · Uvicorn (BSD-3-Clause) · HTTPX (BSD-3-Clause) · Pydantic (MIT) · Starlette (BSD-3-Clause)
+
+Funding data: Grants.gov / Simpler.Grants.gov (U.S. public data, subject to their terms).
+The bundled catalog is an unofficial index. Always confirm details with the funder.

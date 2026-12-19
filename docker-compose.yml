@@ -1,0 +1,14 @@
+services:
+  fundiq:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8787"   # published to localhost only; put a TLS proxy in front to share
+    environment:
+      FUNDIQ_ACCESS_TOKEN: ${FUNDIQ_ACCESS_TOKEN:?set FUNDIQ_ACCESS_TOKEN in .env}
+      SIMPLER_GRANTS_API_KEY: ${SIMPLER_GRANTS_API_KEY:-}
+      THOTH_LLM_API_KEY: ${THOTH_LLM_API_KEY:-}
+    volumes:
+      - fundiq-data:/data
+    restart: unless-stopped
+volumes:
+  fundiq-data:

@@ -1,0 +1,276 @@
+"""FundIQ HTTP API + static UI."""
+from __future__ import annotations
+
+import csv
+import io
+import json
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import ASSISTANT_NAME, __version__, config, llm, store, thoth
+from .matching import Corpus, Match, match_lab, match_researcher, opportunity_text, tokenize
+from .schemas import ApiKeyIn, ChatIn, LabProfile, LLMSettings, Opportunity, ResearcherProfile, TrackUpdate
+from .sources import sync as sync_mod
+
+app = FastAPI(title="FundIQ", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    tok = config.access_token()
+    p = request.url.path
+    if tok and p.startswith("/api") and p != "/api/health":
+        sent = request.headers.get("x-fundiq-token") or request.headers.get("authorization", "").removeprefix("Bearer ")
+        if sent != tok:
+            return JSONResponse({"detail": "Missing or invalid access token"}, status_code=401)
+    resp = await call_next(request)
+    resp.headers["X-Robots-Tag"] = "noai, noimageai, noindex"  # see LICENSE §5 and /ai.txt
+    resp.headers["Cache-Control"] = "no-store" if p.startswith("/api") else resp.headers.get("Cache-Control", "no-cache")
+    return resp
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "version": __version__, "assistant": ASSISTANT_NAME, "auth_required": bool(config.access_token())}
+
+
+# ---- profiles -------------------------------------------------------------
+
+@app.get("/api/lab")
+def get_lab():
+    return store.get_lab()
+
+
+@app.put("/api/lab")
+def put_lab(p: LabProfile):
+    return store.save_lab(p)
+
+
+@app.get("/api/researchers")
+def researchers():
+    return store.list_researchers()
+
+
+@app.post("/api/researchers")
+def add_researcher(p: ResearcherProfile):
+    return store.save_researcher(p)
+
+
+@app.put("/api/researchers/{rid}")
+def edit_researcher(rid: int, p: ResearcherProfile):
+    if not store.get_researcher(rid):
+        raise HTTPException(404, "Researcher not found")
+    return store.save_researcher(p, rid)
+
+
+@app.delete("/api/researchers/{rid}")
+def remove_researcher(rid: int):
+    store.delete_researcher(rid)
+    return {"ok": True}
+
+
+# ---- opportunities --------------------------------------------------------
+
+@app.get("/api/opportunities")
+def opportunities(kind: str | None = None, q: str | None = None):
+    items = store.list_opportunities(kind)
+    if q:
+        needle = q.lower()
+        items = [o for o in items if needle in (o.title + " " + o.funder + " " + o.summary).lower()]
+    return items
+
+
+@app.post("/api/opportunities")
+def add_opportunity(o: Opportunity):
+    o.source = o.source if o.source != "catalog" else "manual"
+    oid, created = store.upsert_opportunity(o)
+    return {"id": oid, "created": created}
+
+
+@app.delete("/api/opportunities/{oid}")
+def remove_opportunity(oid: int):
+    store.delete_opportunity(oid)
+    return {"ok": True}
+
+
+@app.post("/api/opportunities/import")
+async def import_opportunities(request: Request):
+    """Bulk import: JSON array of opportunities, or CSV with a header row (title,funder,kind,deadline,url,...)."""
+    body = (await request.body()).decode("utf-8", "replace")
+    items: list[dict]
+    try:
+        parsed = json.loads(body)
+        items = parsed if isinstance(parsed, list) else [parsed]
+    except json.JSONDecodeError:
+        items = list(csv.DictReader(io.StringIO(body)))
+    added = skipped = 0
+    for it in items:
+        try:
+            for k in ("fields", "career_stages", "citizenship"):
+                if isinstance(it.get(k), str):
+                    it[k] = [x.strip() for x in it[k].split(";") if x.strip()]
+            it = {k: v for k, v in it.items() if v not in ("", None)}
+            o = Opportunity.model_validate({**it, "source": "import"})
+            store.upsert_opportunity(o)
+            added += 1
+        except Exception:  # noqa: BLE001
+            skipped += 1
+    return {"imported": added, "skipped": skipped}
+
+
+@app.post("/api/opportunities/extract")
+async def extract(request: Request):
+    data = await request.json()
+    try:
+        o = thoth.extract_opportunity(str(data.get("text", "")), str(data.get("url", "")))
+    except llm.LLMUnavailable as e:
+        raise HTTPException(502, str(e)) from e
+    return o
+
+
+@app.post("/api/sync")
+def sync():
+    return sync_mod.sync_all()
+
+
+# ---- matching -------------------------------------------------------------
+
+def _compute(profile: str, kind: str | None) -> tuple[list[Match], LabProfile, ResearcherProfile | None]:
+    lab = store.get_lab()
+    allo = store.list_opportunities()
+    corpus = Corpus([tokenize(opportunity_text(o)) for o in allo])
+    pool = [o for o in allo if not kind or o.kind == kind]
+    if profile.startswith("r:"):
+        r = store.get_researcher(int(profile[2:]))
+        if not r:
+            raise HTTPException(404, "Researcher not found")
+        return match_researcher(r, pool, corpus, lab), lab, r
+    return match_lab(lab, store.list_researchers(), pool, corpus), lab, None
+
+
+def _match_json(m: Match, tracker: dict) -> dict:
+    d = m.opportunity.model_dump()
+    d.update(score=m.score, reasons=m.reasons, cautions=m.cautions, days_left=m.days_left,
+             track=tracker.get(m.opportunity.id))
+    return d
+
+
+@app.get("/api/matches")
+def matches(profile: str = "lab", kind: str | None = None, limit: int = 60, min_score: float = 0):
+    ms, _, _ = _compute(profile, kind)
+    tr = store.get_tracker()
+    return [_match_json(m, tr) for m in ms if m.score >= min_score][:limit]
+
+
+# ---- tracker --------------------------------------------------------------
+
+@app.get("/api/tracker")
+def tracker():
+    tr = store.get_tracker()
+    out = []
+    for oid, t in tr.items():
+        o = store.get_opportunity(oid)
+        if o:
+            out.append({**o.model_dump(), "track": t})
+    return out
+
+
+@app.put("/api/tracker/{oid}")
+def track(oid: int, t: TrackUpdate):
+    if not store.get_opportunity(oid):
+        raise HTTPException(404, "Opportunity not found")
+    store.set_tracker(oid, t.status, t.note)
+    return {"ok": True}
+
+
+@app.delete("/api/tracker/{oid}")
+def untrack(oid: int):
+    store.clear_tracker(oid)
+    return {"ok": True}
+
+
+# ---- settings: LLM + API keys ---------------------------------------------
+
+def _public_llm(s: LLMSettings) -> dict:
+    d = s.model_dump()
+    d["api_key"] = ""
+    d["api_key_set"] = bool(s.api_key)
+    return d
+
+
+@app.get("/api/settings/llm")
+def get_llm():
+    return _public_llm(store.get_llm())
+
+
+@app.put("/api/settings/llm")
+def put_llm(s: LLMSettings):
+    store.set_llm(s)
+    return _public_llm(store.get_llm())
+
+
+@app.post("/api/settings/llm/test")
+def test_llm():
+    try:
+        r = llm.chat(store.get_llm(), [{"role": "user", "content": "Reply with the single word: ready"}], temperature=0)
+    except llm.LLMUnavailable as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "reply": r.text[:200], "model": r.model, "latency_ms": round(r.latency_ms)}
+
+
+@app.get("/api/settings/keys")
+def keys():
+    return store.list_api_keys()
+
+
+@app.put("/api/settings/keys")
+def put_key(k: ApiKeyIn):
+    name = k.name.strip().upper()
+    if not store.valid_key_name(name):
+        raise HTTPException(422, "Key names look like MY_SERVICE_API_KEY (A–Z, 0–9, underscore).")
+    if not k.value.strip():
+        raise HTTPException(422, "Empty key value")
+    store.set_setting(f"apikey:{name}", k.value.strip())
+    return {"ok": True}
+
+
+@app.delete("/api/settings/keys/{name}")
+def delete_key(name: str):
+    store.del_setting(f"apikey:{name}")
+    return {"ok": True}
+
+
+# ---- Thoth ----------------------------------------------------------------
+
+def _who(profile: str) -> ResearcherProfile | None:
+    return store.get_researcher(int(profile[2:])) if profile.startswith("r:") else None
+
+
+@app.post("/api/thoth/chat")
+def thoth_chat(c: ChatIn):
+    try:
+        opp = store.get_opportunity(c.opportunity_id) if c.opportunity_id else None
+        return thoth.chat(c.message, store.get_lab(), _who(c.profile), opp)
+    except llm.LLMUnavailable as e:
+        raise HTTPException(502, str(e)) from e
+
+
+@app.get("/api/thoth/explain/{oid}")
+def thoth_explain(oid: int, profile: str = "lab"):
+    ms, lab, r = _compute(profile, None)
+    m = next((x for x in ms if x.opportunity.id == oid), None)
+    if not m:
+        o = store.get_opportunity(oid)
+        if not o:
+            raise HTTPException(404, "Opportunity not found")
+        m = Match(o, 0.0, cautions=["Expired or filtered out of your matches"])
+    try:
+        return thoth.explain(m, lab, r)
+    except llm.LLMUnavailable as e:
+        raise HTTPException(502, str(e)) from e
+
+
+app.mount("/", StaticFiles(directory=str(Path(__file__).parent / "static"), html=True), name="ui")

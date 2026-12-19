@@ -1,0 +1,660 @@
+[
+ {
+  "kind": "fellowship",
+  "title": "NSF Graduate Research Fellowship Program (GRFP)",
+  "funder": "U.S. National Science Foundation",
+  "summary": "Multi-year support for research-based master's and doctoral students in NSF-supported STEM fields.",
+  "fields": [
+   "science",
+   "technology",
+   "engineering",
+   "mathematics",
+   "STEM"
+  ],
+  "career_stages": [
+   "masters",
+   "phd"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://www.nsfgrfp.org",
+  "eligibility": "Early-career graduate students; U.S. citizens, nationals or permanent residents.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "NDSEG Fellowship",
+  "funder": "U.S. Department of Defense",
+  "summary": "Fellowships for doctoral study in defense-relevant science and engineering disciplines.",
+  "fields": [
+   "engineering",
+   "science",
+   "mathematics",
+   "computer science",
+   "physics",
+   "oceanography"
+  ],
+  "career_stages": [
+   "phd"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://ndseg.org",
+  "eligibility": "U.S. citizens or nationals pursuing a PhD.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "Hertz Fellowship",
+  "funder": "Fannie and John Hertz Foundation",
+  "summary": "PhD fellowship for exceptional students in the applied physical, biological and engineering sciences.",
+  "fields": [
+   "applied science",
+   "engineering",
+   "physics",
+   "biology",
+   "applied mathematics"
+  ],
+  "career_stages": [
+   "phd"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://www.hertzfoundation.org",
+  "eligibility": "U.S. citizens or permanent residents.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "DOE Computational Science Graduate Fellowship (CSGF)",
+  "funder": "U.S. Department of Energy",
+  "summary": "Support for PhD students using high-performance computing to solve science and engineering problems.",
+  "fields": [
+   "computational science",
+   "high-performance computing",
+   "simulation",
+   "applied mathematics",
+   "engineering"
+  ],
+  "career_stages": [
+   "phd"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://www.krellinst.org/csgf",
+  "eligibility": "U.S. citizens or permanent residents.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "NIH Individual Predoctoral Fellowship (F31)",
+  "funder": "National Institutes of Health",
+  "summary": "Individual fellowship supporting doctoral students training toward biomedical and behavioral research careers.",
+  "fields": [
+   "biomedical",
+   "health",
+   "neuroscience",
+   "biology",
+   "behavioral science"
+  ],
+  "career_stages": [
+   "phd"
+  ],
+  "citizenship": [],
+  "url": "https://researchtraining.nih.gov/programs/fellowships",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "NIH Individual Postdoctoral Fellowship (F32)",
+  "funder": "National Institutes of Health",
+  "summary": "Individual fellowship supporting postdoctoral training in biomedical and behavioral research.",
+  "fields": [
+   "biomedical",
+   "health",
+   "neuroscience",
+   "biology",
+   "behavioral science"
+  ],
+  "career_stages": [
+   "postdoc"
+  ],
+  "citizenship": [],
+  "url": "https://researchtraining.nih.gov/programs/fellowships",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "grant",
+  "title": "NIH Career Development Awards (K-series, incl. K99/R00)",
+  "funder": "National Institutes of Health",
+  "summary": "Mentored career-development support for postdocs and early-career investigators moving toward independence.",
+  "fields": [
+   "biomedical",
+   "health",
+   "clinical research",
+   "neuroscience"
+  ],
+  "career_stages": [
+   "postdoc",
+   "early_faculty"
+  ],
+  "citizenship": [],
+  "url": "https://researchtraining.nih.gov/programs/career-development",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "grant",
+  "title": "NIH Research Project Grant (R01)",
+  "funder": "National Institutes of Health",
+  "summary": "The standard NIH independent research grant mechanism; each institute issues its own announcements.",
+  "fields": [
+   "biomedical",
+   "health",
+   "neuroscience",
+   "biology",
+   "public health"
+  ],
+  "career_stages": [
+   "faculty",
+   "early_faculty"
+  ],
+  "citizenship": [],
+  "url": "https://grants.nih.gov/funding/activity-codes",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "grant",
+  "title": "NIH Exploratory/Developmental Research Grant (R21)",
+  "funder": "National Institutes of Health",
+  "summary": "Short, high-risk/high-reward exploratory projects that generate preliminary data.",
+  "fields": [
+   "biomedical",
+   "health",
+   "neuroscience",
+   "biology"
+  ],
+  "career_stages": [
+   "faculty",
+   "early_faculty",
+   "postdoc"
+  ],
+  "citizenship": [],
+  "url": "https://grants.nih.gov/funding/activity-codes",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "grant",
+  "title": "NSF CAREER: Faculty Early Career Development Program",
+  "funder": "U.S. National Science Foundation",
+  "summary": "Flagship NSF award for early-career faculty integrating research and education.",
+  "fields": [
+   "science",
+   "engineering",
+   "STEM",
+   "education"
+  ],
+  "career_stages": [
+   "early_faculty"
+  ],
+  "citizenship": [],
+  "url": "https://www.nsf.gov/funding/opportunities/career-faculty-early-career-development-program",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "NSF Postdoctoral Research Fellowships",
+  "funder": "U.S. National Science Foundation",
+  "summary": "Postdoctoral fellowships in several NSF directorates, e.g. biology, mathematical sciences and STEM education.",
+  "fields": [
+   "biology",
+   "mathematics",
+   "science",
+   "STEM"
+  ],
+  "career_stages": [
+   "postdoc"
+  ],
+  "citizenship": [],
+  "url": "https://www.nsf.gov/funding/",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "Fulbright U.S. Student Program",
+  "funder": "U.S. Department of State / Fulbright",
+  "summary": "Grants to study, conduct research or teach English abroad for one academic year.",
+  "fields": [
+   "international",
+   "research abroad",
+   "humanities",
+   "science",
+   "arts"
+  ],
+  "career_stages": [
+   "undergraduate",
+   "masters",
+   "phd"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://us.fulbrightonline.org",
+  "eligibility": "U.S. citizens; recent graduates and graduate students.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Gates Cambridge Scholarship",
+  "funder": "Gates Cambridge Trust",
+  "summary": "Full-cost postgraduate scholarships at the University of Cambridge for outstanding applicants from outside the UK.",
+  "fields": [
+   "any field",
+   "leadership",
+   "research"
+  ],
+  "career_stages": [
+   "masters",
+   "phd"
+  ],
+  "citizenship": [],
+  "url": "https://www.gatescambridge.org",
+  "eligibility": "Non-UK citizens applying to postgraduate study at Cambridge.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Rhodes Scholarship",
+  "funder": "Rhodes Trust",
+  "summary": "Postgraduate study at the University of Oxford for students of academic excellence and public purpose.",
+  "fields": [
+   "any field",
+   "leadership"
+  ],
+  "career_stages": [
+   "undergraduate",
+   "masters"
+  ],
+  "citizenship": [],
+  "url": "https://www.rhodeshouse.ox.ac.uk",
+  "eligibility": "Eligibility varies by constituency.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Marshall Scholarship",
+  "funder": "Marshall Aid Commemoration Commission",
+  "summary": "Graduate study at any UK university for U.S. citizens.",
+  "fields": [
+   "any field",
+   "leadership"
+  ],
+  "career_stages": [
+   "undergraduate",
+   "masters",
+   "phd"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://www.marshallscholarship.org",
+  "eligibility": "U.S. citizens with a bachelor's degree.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Churchill Scholarship",
+  "funder": "Winston Churchill Foundation of the United States",
+  "summary": "One year of graduate study in science, mathematics or engineering at the University of Cambridge (Churchill College).",
+  "fields": [
+   "science",
+   "mathematics",
+   "engineering",
+   "STEM"
+  ],
+  "career_stages": [
+   "undergraduate",
+   "masters"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://www.winstonchurchillfoundation.org",
+  "eligibility": "U.S. citizens at participating institutions.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Barry Goldwater Scholarship",
+  "funder": "Barry Goldwater Scholarship and Excellence in Education Foundation",
+  "summary": "Scholarships for sophomores and juniors pursuing research careers in the natural sciences, mathematics and engineering.",
+  "fields": [
+   "natural sciences",
+   "mathematics",
+   "engineering",
+   "research"
+  ],
+  "career_stages": [
+   "undergraduate"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://goldwaterscholarship.gov",
+  "eligibility": "U.S. citizens, nationals or permanent residents; institutional nomination required.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Knight-Hennessy Scholars",
+  "funder": "Stanford University",
+  "summary": "Graduate scholarship at Stanford with a leadership development program, open to all fields.",
+  "fields": [
+   "any field",
+   "leadership"
+  ],
+  "career_stages": [
+   "masters",
+   "phd"
+  ],
+  "citizenship": [],
+  "url": "https://knight-hennessy.stanford.edu",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Paul & Daisy Soros Fellowships for New Americans",
+  "funder": "Paul & Daisy Soros Fellowships",
+  "summary": "Graduate school funding for immigrants and children of immigrants in the U.S.",
+  "fields": [
+   "any field"
+  ],
+  "career_stages": [
+   "masters",
+   "phd"
+  ],
+  "citizenship": [],
+  "url": "https://www.pdsoros.org",
+  "eligibility": "New Americans: immigrants, naturalized citizens, or children of two immigrant parents.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "DoD SMART Scholarship-for-Service",
+  "funder": "U.S. Department of Defense",
+  "summary": "Full tuition and stipend for STEM students who commit to DoD civilian employment after graduation.",
+  "fields": [
+   "STEM",
+   "engineering",
+   "computer science",
+   "mathematics",
+   "physics"
+  ],
+  "career_stages": [
+   "undergraduate",
+   "masters",
+   "phd"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://www.smartscholarship.org",
+  "eligibility": "U.S. citizens.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "CyberCorps: Scholarship for Service (SFS)",
+  "funder": "NSF / U.S. Office of Personnel Management",
+  "summary": "Scholarships in cybersecurity in exchange for government service after graduation.",
+  "fields": [
+   "cybersecurity",
+   "computer science",
+   "information assurance"
+  ],
+  "career_stages": [
+   "undergraduate",
+   "masters",
+   "phd"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://sfs.opm.gov",
+  "eligibility": "U.S. citizens or permanent residents.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Gilman Scholarship",
+  "funder": "U.S. Department of State",
+  "summary": "Study-abroad scholarships for U.S. undergraduates with financial need.",
+  "fields": [
+   "study abroad",
+   "international"
+  ],
+  "career_stages": [
+   "undergraduate"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://www.gilmanscholarship.org",
+  "eligibility": "Pell Grant recipients.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Boren Awards",
+  "funder": "National Security Education Program",
+  "summary": "Funding for U.S. students to study languages and cultures in regions critical to national security.",
+  "fields": [
+   "language",
+   "international",
+   "area studies"
+  ],
+  "career_stages": [
+   "undergraduate",
+   "masters"
+  ],
+  "citizenship": [
+   "US"
+  ],
+  "url": "https://www.borenawards.org",
+  "eligibility": "U.S. citizens.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Hispanic Scholarship Fund",
+  "funder": "Hispanic Scholarship Fund",
+  "summary": "Scholarships for students of Hispanic heritage pursuing higher education.",
+  "fields": [
+   "any field"
+  ],
+  "career_stages": [
+   "undergraduate",
+   "masters"
+  ],
+  "citizenship": [],
+  "url": "https://www.hsf.net",
+  "eligibility": "Hispanic heritage; U.S. citizens, permanent residents or eligible non-citizens.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "scholarship",
+  "title": "Jack Kent Cooke Foundation Scholarships",
+  "funder": "Jack Kent Cooke Foundation",
+  "summary": "Scholarships for high-achieving students with financial need.",
+  "fields": [
+   "any field"
+  ],
+  "career_stages": [
+   "undergraduate",
+   "masters"
+  ],
+  "citizenship": [],
+  "url": "https://www.jkcf.org",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "AAUW Fellowships and Grants",
+  "funder": "American Association of University Women",
+  "summary": "Fellowships supporting women scholars in graduate, postdoctoral and dissertation work.",
+  "fields": [
+   "any field",
+   "women"
+  ],
+  "career_stages": [
+   "masters",
+   "phd",
+   "postdoc"
+  ],
+  "citizenship": [],
+  "url": "https://www.aauw.org",
+  "eligibility": "Women scholars; self-identified women in STEM and other fields.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "Schmidt Science Fellows",
+  "funder": "Schmidt Sciences",
+  "summary": "Postdoctoral fellowship for PhD graduates to pursue interdisciplinary research outside their original field.",
+  "fields": [
+   "interdisciplinary",
+   "science",
+   "STEM"
+  ],
+  "career_stages": [
+   "postdoc"
+  ],
+  "citizenship": [],
+  "url": "https://schmidtsciencefellows.org",
+  "eligibility": "Nominated by partner institutions.",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "Marie Skłodowska-Curie Postdoctoral Fellowships",
+  "funder": "European Commission",
+  "summary": "Mobility fellowships for postdoctoral researchers working in Europe or abroad.",
+  "fields": [
+   "any field",
+   "research mobility"
+  ],
+  "career_stages": [
+   "postdoc"
+  ],
+  "citizenship": [],
+  "url": "https://marie-sklodowska-curie-actions.ec.europa.eu",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "EMBO Postdoctoral Fellowships",
+  "funder": "European Molecular Biology Organization",
+  "summary": "Postdoctoral fellowships for life-science research abroad.",
+  "fields": [
+   "life sciences",
+   "molecular biology",
+   "biology"
+  ],
+  "career_stages": [
+   "postdoc"
+  ],
+  "citizenship": [],
+  "url": "https://www.embo.org",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "HFSP Postdoctoral Fellowships",
+  "funder": "Human Frontier Science Program",
+  "summary": "Postdoctoral support for life scientists moving into a new research area in a new country.",
+  "fields": [
+   "life sciences",
+   "biology",
+   "interdisciplinary"
+  ],
+  "career_stages": [
+   "postdoc"
+  ],
+  "citizenship": [],
+  "url": "https://www.hfsp.org",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "Sloan Research Fellowships",
+  "funder": "Alfred P. Sloan Foundation",
+  "summary": "Fellowships for early-career researchers in chemistry, computer science, economics, mathematics, neuroscience, physics and ocean sciences.",
+  "fields": [
+   "chemistry",
+   "computer science",
+   "economics",
+   "mathematics",
+   "neuroscience",
+   "physics",
+   "ocean sciences"
+  ],
+  "career_stages": [
+   "early_faculty"
+  ],
+  "citizenship": [],
+  "url": "https://sloan.org/fellowships",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "Packard Fellowships for Science and Engineering",
+  "funder": "David and Lucile Packard Foundation",
+  "summary": "Unrestricted fellowships for early-career faculty in science and engineering.",
+  "fields": [
+   "science",
+   "engineering",
+   "STEM"
+  ],
+  "career_stages": [
+   "early_faculty"
+  ],
+  "citizenship": [],
+  "url": "https://www.packard.org",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ },
+ {
+  "kind": "fellowship",
+  "title": "Searle Scholars Program",
+  "funder": "Searle Scholars Program",
+  "summary": "Support for early-career faculty in chemical and biomedical sciences.",
+  "fields": [
+   "chemistry",
+   "biomedical",
+   "biology"
+  ],
+  "career_stages": [
+   "early_faculty"
+  ],
+  "citizenship": [],
+  "url": "https://searlescholars.net",
+  "eligibility": "",
+  "deadline_note": "Annual cycle — check the official site for the current deadline."
+ }
+]
