@@ -52,7 +52,7 @@ const R_MATERIALS = [['cv', 'CV / résumé'], ['personal_statement', 'Personal s
 const L_MATERIALS = [['sam_registration', 'SAM.gov / UEI registration'], ['preliminary_data', 'Preliminary data'], ['budget', 'Budget'], ['letters_of_support', 'Letters of support'], ['data_management_plan', 'Data management plan'], ['irb_approval', 'IRB approval'], ['institutional_signoff', 'Institutional sign-off'], ['cost_share', 'Cost share']];
 
 /* ---------- modal ---------- */
-function openModal(...kids) { const m = $('#modal'); m.replaceChildren(...kids); m.showModal(); return m; }
+function openModal(...kids) { const m = $('#modal'); m.replaceChildren(...kids.flat()); m.showModal(); return m; }
 const closeModal = () => $('#modal').close();
 
 /* ---------- navigation ---------- */
@@ -225,8 +225,8 @@ async function insightsModal() {
     h('p', { class: 'muted', style: 'margin-top:0' }, `From NIH RePORTER (awarded projects, last 3 years) for “${d.query.join(', ')}”. These are funded projects, not open calls — use them to pick the right institute and mechanism.`),
     h('div', { class: 'grid2' },
       h('div', {}, h('b', {}, 'Top institutes'), d.institutes.map((i) => h('div', { class: 'kv' }, h('span', {}, `${i.abbr} — ${i.name}`), h('span', { class: 'muted' }, i.projects + ' projects')))),
-      h('div', {}, h('b', {}, 'Common mechanisms'), d.mechanisms.map((i) => h('div', { class: 'kv' }, h('code', {}, i.code), h('span', { class: 'muted' }, i.projects + ' projects')),
-        h('div', { class: 'muted', style: 'margin-top:8px' }, 'Median award: ' + usd(d.median_award))))),
+      h('div', {}, h('b', {}, 'Common mechanisms'), d.mechanisms.map((i) => h('div', { class: 'kv' }, h('code', {}, i.code), h('span', { class: 'muted' }, i.projects + ' projects'))),
+        h('div', { class: 'muted', style: 'margin-top:8px' }, 'Median award: ' + usd(d.median_award)))),
     h('h2', { style: 'margin-top:16px' }, 'Example funded projects'),
     d.examples.map((e) => h('div', { class: 'person' }, h('a', { href: e.url, target: '_blank', rel: 'noopener noreferrer' }, e.title), h('div', { class: 'muted' }, `${e.org} · ${e.institute} ${e.mechanism} · FY${e.year} · ${usd(e.amount)}`))),
     h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: closeModal }, 'Close')));

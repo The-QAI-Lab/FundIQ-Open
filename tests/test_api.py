@@ -379,3 +379,18 @@ def test_demo_loads_matches_and_removes_cleanly():
 def test_demo_refuses_to_overwrite_real_profile():
     client.put("/api/lab", json={"name": "My Real Lab", "research_areas": ["x"]})
     assert client.post("/api/demo").status_code == 409
+
+
+def test_database_is_safe_under_concurrent_requests():
+    """The Settings page fires several requests at once; a shared SQLite connection used to raise InterfaceError."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from fundiq import store
+
+    def work(i: int) -> str:
+        store.set_setting(f"k{i % 5}", str(i))
+        return store.get_setting(f"k{i % 5}") or ""
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        results = list(pool.map(work, range(400)))
+    assert len(results) == 400 and all(results)

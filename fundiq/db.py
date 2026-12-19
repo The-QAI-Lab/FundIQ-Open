@@ -45,24 +45,29 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 """
 
-_lock = threading.RLock()
-_conn: sqlite3.Connection | None = None
-_conn_path: str | None = None
+_lock = threading.RLock()          # serialises writes and one-time schema setup
+_local = threading.local()         # one SQLite connection per thread (connections are not safe to share)
+_ready: set[str] = set()           # database files whose schema is already created
 
 
 def connect() -> sqlite3.Connection:
-    global _conn, _conn_path
+    """Return this thread's connection to the current database file."""
     path = str(config.db_path())
+    conn = getattr(_local, "conn", None)
+    if conn is not None and getattr(_local, "path", None) == path:
+        return conn
+    if conn is not None:
+        conn.close()
+    conn = sqlite3.connect(path, timeout=15)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     with _lock:
-        if _conn is None or _conn_path != path:
-            if _conn is not None:
-                _conn.close()
-            _conn = sqlite3.connect(path, check_same_thread=False)
-            _conn.row_factory = sqlite3.Row
-            _conn.execute("PRAGMA foreign_keys = ON")
-            _conn.executescript(_SCHEMA)
-            _conn_path = path
-        return _conn
+        if path not in _ready:
+            conn.executescript(_SCHEMA)
+            conn.commit()
+            _ready.add(path)
+    _local.conn, _local.path = conn, path
+    return conn
 
 
 @contextmanager
