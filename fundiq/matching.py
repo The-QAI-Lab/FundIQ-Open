@@ -14,9 +14,7 @@ from datetime import date
 
 from .schemas import LabProfile, Opportunity, ResearcherProfile
 
-_STOP = set(
-    ["a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has", "have", "in", "is", "it", "its", "of", "on", "or", "that", "the", "this", "to", "was", "were", "will", "with", "their", "our", "we", "you", "your", "they", "them", "these", "those", "who", "which", "into", "than", "then", "also", "can", "may", "must", "should", "any", "all", "such", "more", "most", "other", "new", "use", "used", "using", "based", "program", "programs", "award", "awards", "applicants", "applicant", "funding", "support", "research", "eligible", "eligibility", "application", "applications", "proposal", "proposals", "open", "provide", "provides"]
-)
+_STOP = {"a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has", "have", "in", "is", "it", "its", "of", "on", "or", "that", "the", "this", "to", "was", "were", "will", "with", "their", "our", "we", "you", "your", "they", "them", "these", "those", "who", "which", "into", "than", "then", "also", "can", "may", "must", "should", "any", "all", "such", "more", "most", "other", "new", "use", "used", "using", "based", "program", "programs", "award", "awards", "applicants", "applicant", "funding", "support", "research", "eligible", "eligibility", "application", "applications", "proposal", "proposals", "open", "provide", "provides"}
 _TOKEN = re.compile(r"[a-z][a-z0-9\-\+]{1,}")
 
 
