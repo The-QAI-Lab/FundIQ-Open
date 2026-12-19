@@ -42,6 +42,15 @@ const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toas
 const split = (s) => (s || '').split(',').map((x) => x.trim()).filter(Boolean);
 const join = (a) => (a || []).join(', ');
 
+function checks(opts, selected) {
+  const boxes = opts.map(([v, l]) => ({ v, el: h('input', { type: 'checkbox', style: 'width:auto', checked: (selected || []).includes(v) }) , l }));
+  const el = h('div', { class: 'checks' }, boxes.map((b) => h('label', { class: 'chk' }, b.el, b.l)));
+  return { el, values: () => boxes.filter((b) => b.el.checked).map((b) => b.v) };
+}
+const EXPERIENCE = [['research_experience', 'Research experience'], ['work_experience', 'Work experience'], ['internship', 'Internship'], ['leadership', 'Leadership'], ['community_service', 'Community service'], ['teaching', 'Teaching']];
+const R_MATERIALS = [['cv', 'CV / résumé'], ['personal_statement', 'Personal statement / essay'], ['research_statement', 'Research plan'], ['recommendation_letters', 'Recommendation letters'], ['transcripts', 'Transcripts'], ['writing_sample', 'Writing sample'], ['portfolio', 'Portfolio'], ['proposal_draft', 'Proposal draft'], ['test_scores', 'Test scores']];
+const L_MATERIALS = [['sam_registration', 'SAM.gov / UEI registration'], ['preliminary_data', 'Preliminary data'], ['budget', 'Budget'], ['letters_of_support', 'Letters of support'], ['data_management_plan', 'Data management plan'], ['irb_approval', 'IRB approval'], ['institutional_signoff', 'Institutional sign-off'], ['cost_share', 'Cost share']];
+
 /* ---------- modal ---------- */
 function openModal(...kids) { const m = $('#modal'); m.replaceChildren(...kids); m.showModal(); return m; }
 const closeModal = () => $('#modal').close();
@@ -137,12 +146,23 @@ function oppCard(o) {
     o.url && h('a', { href: o.url, target: '_blank', rel: 'noopener noreferrer' }, 'Official page ↗'),
     tr && h('button', { class: 'ghost', onclick: guard(async () => { await api('/tracker/' + o.id, { method: 'DELETE' }); render(); }) }, 'Remove'),
   ];
+  const VERDICT = { apply: ['✅', 'v-apply'], consider: ['👍', 'v-consider'], long_shot: ['🎯', 'v-long'], low: ['·', 'v-low'], ineligible: ['⛔', 'v-bad'] };
+  const reqs = o.requirements || [];
+  const open = reqs.filter((r) => r.status !== 'met').length;
+  const gaps = reqs.length ? h('details', { class: 'gaps' },
+    h('summary', {}, open ? `What you’re missing (${open} of ${reqs.length})` : `You meet all ${reqs.length} identified requirements ✓`,
+      o.readiness != null && h('span', { class: 'ready' }, h('span', { class: 'bar-fill', style: `width:${o.readiness}%` }), h('b', {}, ` ${o.readiness}% ready`))),
+    reqs.map((r) => h('div', { class: 'req ' + r.status },
+      h('span', { class: 'mark' }, r.status === 'met' ? '✓' : r.status === 'missing' ? '✗' : '?'),
+      h('div', {}, h('b', {}, r.label), r.detail && h('span', { class: 'muted' }, ' — ' + r.detail), r.advice && h('div', { class: 'muted' }, '→ ' + r.advice)))),
+    h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:6px' }, 'Checklist extracted from the listing — confirm every requirement on the official page.')) : null;
   const why = [...(o.reasons || []).map((r) => h('li', {}, r)), ...(o.cautions || []).map((r) => h('li', { class: 'c' }, r))];
   const body = h('div', {}, h('h3', {}, o.title), h('div', { class: 'meta' }, meta),
     o.summary && h('p', { class: 'muted', style: 'margin:8px 0 0' }, o.summary.slice(0, 260) + (o.summary.length > 260 ? '…' : '')),
-    why.length ? h('ul', { class: 'why' }, why) : null, h('div', { class: 'actions' }, actions));
+    o.verdict && h('div', { class: 'verdict ' + VERDICT[o.verdict][1] }, VERDICT[o.verdict][0] + ' ' + o.verdict_label, o.note && h('span', { class: 'muted' }, ' · ' + o.note)),
+    why.length ? h('ul', { class: 'why' }, why) : null, gaps, h('div', { class: 'actions' }, actions));
   const score = o.score == null ? null
-    : h('div', { class: 'score', style: `--p:${o.score};--c:${scoreColor(o.score)}`, 'data-v': Math.round(o.score), title: 'Match score' });
+    : h('div', { class: 'score', style: `--p:${o.score};--c:${scoreColor(o.score)}`, 'data-v': Math.round(o.score), title: 'Fit score (topic + eligibility)' });
   return h('div', { class: 'card opp' }, body, score);
 }
 
@@ -213,12 +233,14 @@ function viewProfiles() {
     min: h('input', { type: 'number', value: L.min_amount ?? '' }), max: h('input', { type: 'number', value: L.max_amount ?? '' }),
     flags: h('input', { value: join(L.eligibility_flags), placeholder: 'R1, HBCU, EPSCoR, 501c3' }),
     email: h('input', { type: 'email', value: L.contact_email, placeholder: 'pi@school.edu' }),
+    pubs: h('input', { type: 'number', min: 0, value: L.publications || 0 }),
+    mats: checks(L_MATERIALS, L.materials_ready),
   };
   const save = guard(async () => {
     await api('/lab', { method: 'PUT', body: { name: f.name.value, institution: f.institution.value, org_type: f.org_type.value, country: f.country.value.toUpperCase(),
       mission: f.mission.value, research_areas: split(f.areas.value), keywords: split(f.keywords.value), methods: split(f.methods.value),
       preferred_funders: split(f.funders.value), min_amount: f.min.value ? +f.min.value : null, max_amount: f.max.value ? +f.max.value : null,
-      eligibility_flags: split(f.flags.value), state: L.state, contact_email: f.email.value.trim() } });
+      eligibility_flags: split(f.flags.value), state: L.state, contact_email: f.email.value.trim(), publications: +f.pubs.value || 0, materials_ready: f.mats.values() } });
     toast('Lab profile saved');
     if (/\.(edu|ac\.[a-z]{2}|edu\.[a-z]{2})$/i.test(f.email.value.trim())) schoolSearch('lab');
   });
@@ -233,6 +255,7 @@ function viewProfiles() {
         h('div', { class: 'full' }, field('Research areas', f.areas)), field('Keywords', f.keywords), field('Methods', f.methods),
         field('Preferred funders', f.funders), field('Eligibility flags', f.flags, 'R1, HBCU, MSI, EPSCoR…'),
         field('Typical award — min ($)', f.min), field('Typical award — max ($)', f.max),
+        field('Lab publications', f.pubs, 'track record you can cite'), h('div', { class: 'full' }, field('Materials you already have', f.mats.el, 'so FundIQ can show what a grant would still need from you')),
         h('div', { class: 'full' }, field('Lab / PI email', f.email, 'optional — a .edu address unlocks your institution’s own funding; only the domain is used'))),
       h('div', { class: 'bar' }, h('span', { class: 'spacer' }), h('button', { class: 'primary', onclick: save }, 'Save lab profile'))),
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, 'Researchers'), h('button', { class: 'ghost', onclick: () => researcherModal() }, '+ Add researcher')),
@@ -248,11 +271,14 @@ function researcherModal(r) {
     cit: h('input', { value: join(R.citizenship), placeholder: 'US' }), interests: h('input', { value: join(R.research_interests) }),
     kw: h('input', { value: join(R.keywords) }), bio: h('textarea', {}, R.bio),
     email: h('input', { type: 'email', value: R.email || '', placeholder: 'you@school.edu' }),
+    gpa: h('input', { type: 'number', step: '0.01', min: 0, max: 4.5, value: R.gpa ?? '' }), pubs: h('input', { type: 'number', min: 0, value: R.publications || 0 }),
+    yrs: h('input', { type: 'number', step: '0.5', min: 0, value: R.years_experience || 0 }),
+    exp: checks(EXPERIENCE, R.experience), mats: checks(R_MATERIALS, R.materials_ready),
     self: h('input', { value: join(R.self_identified), placeholder: 'first-generation, veteran, women in STEM' }),
   };
   const save = guard(async () => {
     const body = { ...R, name: f.name.value, career_stage: f.stage.value, field_of_study: f.field.value, institution: f.inst.value, citizenship: split(f.cit.value),
-      research_interests: split(f.interests.value), keywords: split(f.kw.value), bio: f.bio.value, self_identified: split(f.self.value), email: f.email.value.trim() };
+      research_interests: split(f.interests.value), keywords: split(f.kw.value), bio: f.bio.value, self_identified: split(f.self.value), email: f.email.value.trim(), gpa: f.gpa.value ? +f.gpa.value : null, publications: +f.pubs.value || 0, years_experience: +f.yrs.value || 0, experience: f.exp.values(), materials_ready: f.mats.values() };
     const saved = await api(r ? '/researchers/' + r.id : '/researchers', { method: r ? 'PUT' : 'POST', body });
     closeModal(); render();
     if (/\.(edu|ac\.[a-z]{2}|edu\.[a-z]{2})$/i.test(body.email)) schoolSearch('r:' + saved.id);
@@ -262,6 +288,8 @@ function researcherModal(r) {
     h('div', { class: 'grid2' }, field('Name', f.name), field('Career stage', f.stage), field('Field of study', f.field), field('Institution', f.inst),
       field('Citizenship', f.cit, 'country codes, optional'), field('Research interests', f.interests),
       h('div', { class: 'full' }, field('School email', f.email, 'optional — a .edu address shows scholarships & funding from your school; only the domain is used')),
+      field('GPA', f.gpa, 'optional'), field('Publications', f.pubs), field('Years of experience', f.yrs),
+      h('div', { class: 'full' }, field('Experience', f.exp.el)), h('div', { class: 'full' }, field('Materials you already have', f.mats.el, 'powers the “what you’re missing” checklist')),
       field('Keywords', f.kw), field('Background', f.self, 'optional; only used to surface programs you may qualify for'),
       h('div', { class: 'full' }, field('Short bio', f.bio))),
     h('div', { class: 'bar' }, r && h('button', { class: 'ghost danger', onclick: del }, 'Remove'), h('span', { class: 'spacer' }),

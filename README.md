@@ -46,6 +46,7 @@ Prefer containers? `cp .env.example .env`, set `FUNDIQ_ACCESS_TOKEN`, then `dock
 ## Features
 
 - **Lab + researcher profiles** drive everything. Match for the *whole lab* (grants) or for *one researcher* (fellowships, scholarships, early-career awards).
+- **"Should I apply?" in one glance** — each opportunity gets a fit score, a readiness %, a verdict, and a **"What you're missing"** checklist (GPA, essay, letters, papers, experience, registrations…) with the next step to close each gap. [How →](./docs/MATCHING.md)
 - **Explainable matching** — transparent TF-IDF relevance + eligibility (career stage, citizenship, institution type) + preferences. No black box, no embeddings download. [How it works →](./docs/MATCHING.md)
 - **Grants, fellowships, scholarships** in one library: live Grants.gov search (auto-enriched with full synopsis, eligibility and award sizes), a bundled catalog of 33 long-running programs, manual add, CSV/JSON import.
 - **🎓 Your school's own funding.** Add a `.edu` (or `.ac.xx`) email to a profile and FundIQ finds scholarships, fellowships and internal grants on *your school's* site and shows them first, refreshing weekly while FundIQ runs — only the domain is used. [How →](./docs/SOURCES.md)

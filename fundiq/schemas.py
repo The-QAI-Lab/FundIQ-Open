@@ -26,6 +26,10 @@ class LabProfile(BaseModel):
     preferred_funders: list[str] = []
     min_amount: float | None = None
     max_amount: float | None = None
+    publications: int = Field(0, description="Lab publications you can cite as track record")
+    materials_ready: list[str] = Field(
+        [], description="sam_registration, preliminary_data, budget, letters_of_support, data_management_plan, "
+                        "irb_approval, institutional_signoff, cost_share")
     eligibility_flags: list[str] = Field(
         [], description="e.g. R1, HBCU, MSI, EPSCoR, 501c3, small-business, rural"
     )
@@ -47,6 +51,13 @@ class ResearcherProfile(BaseModel):
         [], description="Optional. e.g. first-generation, veteran, women-in-STEM. Used only to surface programs you may qualify for."
     )
     gpa: float | None = None
+    publications: int = Field(0, description="Peer-reviewed papers / preprints you could list")
+    years_experience: float = Field(0, description="Years of relevant work or research experience")
+    experience: list[str] = Field(
+        [], description="research_experience, work_experience, leadership, community_service, teaching, internship")
+    materials_ready: list[str] = Field(
+        [], description="Application materials you already have: cv, personal_statement, research_statement, "
+                        "recommendation_letters, transcripts, writing_sample, portfolio, proposal_draft, test_scores")
     email: str = Field("", description="Optional. Only the domain (e.g. unc.edu) is ever used, to find your school's own funding.")
 
 
@@ -71,6 +82,7 @@ class Opportunity(BaseModel):
     url: str = ""
     source: str = "manual"
     verify: bool = False
+    requirements: list[dict] = Field([], description="Explicit requirements: [{key, label, value?}] — overrides text extraction")
     school_domain: str = ""  # set for opportunities found on a school's own .edu site
 
 

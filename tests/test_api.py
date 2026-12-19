@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from fundiq import store
 from fundiq.app import app
-from fundiq.schemas import LLMSettings
+from fundiq.schemas import LLMSettings, Opportunity
 from fundiq.sources import catalog, grants_gov
 
 client = TestClient(app)
@@ -235,3 +235,61 @@ def test_failed_refresh_is_recorded_and_not_retried_immediately(monkeypatch):
     now = datetime(2030, 1, 8, tzinfo=timezone.utc)
     assert scheduler.run_due(now)[0]["error"] == "blocked"
     assert scheduler.run_due(now) == []
+
+
+# ---- readiness / gap analysis ---------------------------------------------
+
+def test_requirement_extraction_and_gaps_for_student():
+    from fundiq.readiness import analyze, extract
+    from fundiq.schemas import ResearcherProfile
+    o = Opportunity(title="Research Scholarship", kind="scholarship", career_stages=["undergraduate"], citizenship=["US"],
+                    description="Applicants need a minimum GPA of 3.5, a personal statement, two letters of recommendation, "
+                                "an official transcript and at least one publication or research experience. Leadership is valued.")
+    keys = {i["key"]: i for i in extract(o)}
+    assert keys["gpa"]["value"] == 3.5 and keys["recommendation_letters"]["value"] == 2 and "transcripts" in keys and "personal_statement" in keys
+    weak = ResearcherProfile(name="W", career_stage="undergraduate", citizenship=["US"], gpa=3.2, materials_ready=["transcripts"])
+    a = analyze(o, weak, fit=80)
+    assert a["verdict"] == "ineligible" and "GPA" in a["verdict_label"]          # strict GPA floor is blocking
+    strong = ResearcherProfile(name="S", career_stage="undergraduate", citizenship=["US"], gpa=3.8, publications=1,
+                               experience=["research_experience", "leadership"],
+                               materials_ready=["transcripts", "personal_statement", "recommendation_letters"])
+    b = analyze(o, strong, fit=80)
+    assert b["verdict"] == "apply" and b["readiness"] == 100
+    mid = ResearcherProfile(name="M", career_stage="undergraduate", citizenship=["US"], gpa=3.8)
+    c = analyze(o, mid, fit=70)
+    missing = [r["label"] for r in c["requirements"] if r["status"] == "missing"]
+    assert "Personal statement / essay" in missing and c["readiness"] < 60 and c["requirements"][0]["status"] != "met"
+
+
+def test_career_stage_mismatch_blocks_and_curated_requirements_win():
+    from fundiq.readiness import analyze
+    from fundiq.schemas import ResearcherProfile
+    grfp = next(o for o in catalog.load() if "GRFP" in o.title)
+    postdoc = ResearcherProfile(name="P", career_stage="postdoc", citizenship=["US"])
+    assert analyze(grfp, postdoc, 60)["verdict"] == "ineligible"
+    phd = ResearcherProfile(name="D", career_stage="phd", citizenship=["US"], materials_ready=["personal_statement"])
+    a = analyze(grfp, phd, 60)
+    labels = {r["key"]: r["status"] for r in a["requirements"]}
+    assert labels["personal_statement"] == "met" and labels["recommendation_letters"] == "missing"
+
+
+def test_lab_gaps_use_lab_materials_not_student_fields():
+    from fundiq.readiness import analyze
+    from fundiq.schemas import LabProfile
+    o = Opportunity(title="Quantum Grant", description="Requires SAM.gov registration, a budget, a data management plan, and preliminary data. Applicants need a minimum GPA of 3.0.")
+    a = analyze(o, LabProfile(name="L", materials_ready=["budget"]), 70)
+    st = {r["key"]: r["status"] for r in a["requirements"]}
+    assert st == {"sam_registration": "missing", "preliminary_data": "missing", "budget": "met", "data_management_plan": "missing"}
+    assert "gpa" not in st
+
+
+def test_matches_endpoint_includes_verdict_and_gaps():
+    rid = client.post("/api/researchers", json={"name": "Ada", "career_stage": "phd", "citizenship": ["US"], "research_interests": ["physics"]}).json()["id"]
+    for o in catalog.load():
+        store.upsert_opportunity(o)
+    ms = client.get(f"/api/matches?profile=r:{rid}&kind=fellowship").json()
+    g = next(m for m in ms if "GRFP" in m["title"])
+    assert g["verdict"] in {"apply", "consider", "long_shot", "low"} and g["readiness"] is not None
+    assert any(r["status"] == "missing" and r["advice"] for r in g["requirements"])
+    ex = client.get(f"/api/thoth/explain/{g['id']}?profile=r:{rid}").json()
+    assert "To close:" in ex["text"]

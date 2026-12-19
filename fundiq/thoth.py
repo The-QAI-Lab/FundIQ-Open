@@ -49,16 +49,24 @@ def heuristic_explain(m: Match) -> str:
     return "\n\n".join(lines)
 
 
-def explain(m: Match, lab: LabProfile, researcher: ResearcherProfile | None) -> dict:
+def explain(m: Match, lab: LabProfile, researcher: ResearcherProfile | None, analysis: dict | None = None) -> dict:
     settings = store.get_llm()
+    gaps = [f"{r['label']} ({r['status']})" for r in (analysis or {}).get("requirements", []) if r["status"] != "met"]
     if settings.provider == "none":
-        return {"text": heuristic_explain(m), "mode": "heuristic"}
+        text = heuristic_explain(m)
+        if analysis:
+            text += f"\n\nVerdict: {analysis['verdict_label']}." + (f" Readiness {analysis['readiness']}%." if analysis["readiness"] is not None else "")
+            if gaps:
+                text += " To close: " + "; ".join(gaps) + "."
+        return {"text": text, "mode": "heuristic"}
     prompt = (
         "Assess how well this opportunity fits the profile. Give: 1) fit verdict in one line, 2) strengths, "
         "3) gaps or eligibility risks, 4) three concrete next steps.\n"
         f"<data profile>{_profile_block(lab, researcher)}</data>\n"
         f"<data opportunity>{_opp_block(m.opportunity)}</data>\n"
-        f"Matcher notes: reasons={m.reasons}; cautions={m.cautions}; score={m.score}"
+        f"Matcher notes: reasons={m.reasons}; cautions={m.cautions}; fit score={m.score}; "
+        f"verdict={(analysis or {}).get('verdict_label')}; readiness={(analysis or {}).get('readiness')}%; gaps to close={gaps}. "
+        "In next steps, prioritise closing the gaps, ordered by lead time."
     )
     r = llm.chat(settings, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}])
     return {"text": r.text, "mode": "llm", "model": r.model, "latency_ms": round(r.latency_ms)}

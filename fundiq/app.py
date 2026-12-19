@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import ASSISTANT_NAME, __version__, config, llm, scheduler, store, thoth
 from .matching import Corpus, Match, match_lab, match_researcher, opportunity_text, tokenize
+from .readiness import analyze
 from .schemas import ApiKeyIn, ChatIn, LabProfile, LLMSettings, Opportunity, ResearcherProfile, TrackUpdate
 from .sources import edu as edu_mod
 from .sources import reporter
@@ -223,18 +224,18 @@ def _compute(profile: str, kind: str | None) -> tuple[list[Match], LabProfile, R
     return match_lab(lab, store.list_researchers(), pool, corpus), lab, None
 
 
-def _match_json(m: Match, tracker: dict) -> dict:
-    d = m.opportunity.model_dump()
+def _match_json(m: Match, tracker: dict, profile_obj) -> dict:
+    d = m.opportunity.model_dump(exclude={"description"})
     d.update(score=m.score, reasons=m.reasons, cautions=m.cautions, days_left=m.days_left,
-             track=tracker.get(m.opportunity.id))
+             track=tracker.get(m.opportunity.id), **analyze(m.opportunity, profile_obj, m.score, m.days_left))
     return d
 
 
 @app.get("/api/matches")
 def matches(profile: str = "lab", kind: str | None = None, limit: int = 60, min_score: float = 0):
-    ms, _, _ = _compute(profile, kind)
+    ms, lab, who = _compute(profile, kind)
     tr = store.get_tracker()
-    out = [_match_json(m, tr) for m in ms if m.score >= min_score]
+    out = [_match_json(m, tr, who or lab) for m in ms if m.score >= min_score]
     if kind == "school":
         out = [m for m in out if m["school_domain"]]
     return out[:limit]
@@ -343,7 +344,7 @@ def thoth_explain(oid: int, profile: str = "lab"):
             raise HTTPException(404, "Opportunity not found")
         m = Match(o, 0.0, cautions=["Expired or filtered out of your matches"])
     try:
-        return thoth.explain(m, lab, r)
+        return thoth.explain(m, lab, r, analyze(m.opportunity, r or lab, m.score, m.days_left))
     except llm.LLMUnavailable as e:
         raise HTTPException(502, str(e)) from e
 

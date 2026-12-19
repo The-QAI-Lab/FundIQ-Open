@@ -20,7 +20,22 @@
   ],
   "url": "https://www.nsfgrfp.org",
   "eligibility": "Early-career graduate students; U.S. citizens, nationals or permanent residents.",
-  "deadline_note": "Annual cycle — check the official site for the current deadline."
+  "deadline_note": "Annual cycle — check the official site for the current deadline.",
+  "requirements": [
+   {
+    "key": "personal_statement"
+   },
+   {
+    "key": "research_statement"
+   },
+   {
+    "key": "recommendation_letters",
+    "value": 3
+   },
+   {
+    "key": "transcripts"
+   }
+  ]
  },
  {
   "kind": "fellowship",
@@ -43,7 +58,19 @@
   ],
   "url": "https://ndseg.org",
   "eligibility": "U.S. citizens or nationals pursuing a PhD.",
-  "deadline_note": "Annual cycle — check the official site for the current deadline."
+  "deadline_note": "Annual cycle — check the official site for the current deadline.",
+  "requirements": [
+   {
+    "key": "research_statement"
+   },
+   {
+    "key": "recommendation_letters",
+    "value": 3
+   },
+   {
+    "key": "transcripts"
+   }
+  ]
  },
  {
   "kind": "fellowship",
@@ -65,7 +92,21 @@
   ],
   "url": "https://www.hertzfoundation.org",
   "eligibility": "U.S. citizens or permanent residents.",
-  "deadline_note": "Annual cycle — check the official site for the current deadline."
+  "deadline_note": "Annual cycle — check the official site for the current deadline.",
+  "requirements": [
+   {
+    "key": "personal_statement"
+   },
+   {
+    "key": "research_statement"
+   },
+   {
+    "key": "recommendation_letters"
+   },
+   {
+    "key": "transcripts"
+   }
+  ]
  },
  {
   "kind": "fellowship",
@@ -251,7 +292,22 @@
   ],
   "url": "https://us.fulbrightonline.org",
   "eligibility": "U.S. citizens; recent graduates and graduate students.",
-  "deadline_note": "Annual cycle — check the official site for the current deadline."
+  "deadline_note": "Annual cycle — check the official site for the current deadline.",
+  "requirements": [
+   {
+    "key": "personal_statement"
+   },
+   {
+    "key": "research_statement"
+   },
+   {
+    "key": "recommendation_letters",
+    "value": 3
+   },
+   {
+    "key": "transcripts"
+   }
+  ]
  },
  {
   "kind": "scholarship",
@@ -309,7 +365,19 @@
   ],
   "url": "https://www.marshallscholarship.org",
   "eligibility": "U.S. citizens with a bachelor's degree.",
-  "deadline_note": "Annual cycle — check the official site for the current deadline."
+  "deadline_note": "Annual cycle — check the official site for the current deadline.",
+  "requirements": [
+   {
+    "key": "personal_statement"
+   },
+   {
+    "key": "recommendation_letters",
+    "value": 3
+   },
+   {
+    "key": "transcripts"
+   }
+  ]
  },
  {
   "kind": "scholarship",
@@ -352,7 +420,22 @@
   ],
   "url": "https://goldwaterscholarship.gov",
   "eligibility": "U.S. citizens, nationals or permanent residents; institutional nomination required.",
-  "deadline_note": "Annual cycle — check the official site for the current deadline."
+  "deadline_note": "Annual cycle — check the official site for the current deadline.",
+  "requirements": [
+   {
+    "key": "personal_statement"
+   },
+   {
+    "key": "recommendation_letters",
+    "value": 3
+   },
+   {
+    "key": "transcripts"
+   },
+   {
+    "key": "institutional_signoff"
+   }
+  ]
  },
  {
   "kind": "scholarship",

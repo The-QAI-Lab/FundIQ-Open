@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — Should I apply?
+- Verdict (apply / promising / long shot / low / ineligible) and readiness % on every match
+- "What you're missing" checklist with next steps; requirement extraction + curated requirements for flagship programs
+- Profile fields: GPA, publications, experience, materials you already have (researcher and lab)
+- Thoth assessments now prioritise closing gaps
+
 ## 0.2.0 — Schools and NIH insight
 - NIH RePORTER connector: "Who funds this?" institutes, mechanisms and award sizes
 - Grants.gov detail enrichment (synopsis, eligibility, award sizes) — no key needed
