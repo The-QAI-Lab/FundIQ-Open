@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.5
+- Mobile: fixed the header overflowing on phones (the page was 554 px wide on every phone, cutting off the Thoth button). Phone layout now stacks the logo and buttons over full-width tabs; the profile dropdown shrinks to fit; dialogs, the Thoth drawer and toasts fit small screens. Verified at 320, 375, 390, 430 and 768 px on every page
+
 ## 0.5.4
 - Fix: the Settings page could load blank (and other pages error) when several requests arrived at once; the database now uses one connection per thread (regression test added)
 - Fix: "Who funds this?" showed `[object HTMLDivElement]` instead of example projects, and dropped the median-award line

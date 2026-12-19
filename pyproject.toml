@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fundiq"
-version = "0.5.4"
+version = "0.5.5"
 description = "FundIQ — profile-driven discovery of grants, fellowships and scholarships for researchers, with Thoth, your bring-your-own-LLM research assistant."
 readme = "README.md"
 requires-python = ">=3.10"
